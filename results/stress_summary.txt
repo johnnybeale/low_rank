@@ -1,0 +1,60 @@
+== S1 noise
+  x=0.001  | Target fit: cosA 1.000 errA 0.001 resid 0.0027 kerr 0.000 | NMF: cosA 0.984 errA 0.148 resid 0.0027 | Draft recipe: cosA 0.155 errA 0.951 resid 0.7807 | rank GD/σ [4, 4, 4]/[4, 4, 4] noise 0.0028
+  x=0.003  | Target fit: cosA 1.000 errA 0.002 resid 0.0082 kerr 0.000 | NMF: cosA 0.984 errA 0.150 resid 0.0082 | Draft recipe: cosA 0.115 errA 0.967 resid 0.7807 | rank GD/σ [4, 4, 4]/[4, 4, 4] noise 0.0083
+  x=0.01   | Target fit: cosA 1.000 errA 0.006 resid 0.0272 kerr 0.002 | NMF: cosA 0.985 errA 0.144 resid 0.0273 | Draft recipe: cosA 0.121 errA 0.971 resid 0.7808 | rank GD/σ [4, 4, 4]/[4, 4, 4] noise 0.0277
+  x=0.03   | Target fit: cosA 1.000 errA 0.018 resid 0.0812 kerr 0.005 | NMF: cosA 0.989 errA 0.122 resid 0.0822 | Draft recipe: cosA 0.109 errA 0.979 resid 0.7820 | rank GD/σ [4, 4, 4]/[4, 4, 4] noise 0.0828
+  x=0.1    | Target fit: cosA 0.998 errA 0.060 resid 0.2618 kerr 0.014 | NMF: cosA 0.989 errA 0.133 resid 0.2670 | Draft recipe: cosA 0.110 errA 0.971 resid 0.7968 | rank GD/σ [4, 4, 4]/[4, 4, 4] noise 0.2667
+  x=0.3    | Target fit: cosA 0.984 errA 0.179 resid 0.6272 kerr 0.049 | NMF: cosA 0.960 errA 0.275 resid 0.6464 | Draft recipe: cosA 0.106 errA 0.977 resid 0.8720 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.6380
+== S2 spectral overlap
+  x=8      | Target fit: cosA 1.000 errA 0.005 resid 0.0235 kerr 0.011 | NMF: cosA 0.995 errA 0.099 resid 0.0240 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0238
+  x=15     | Target fit: cosA 1.000 errA 0.005 resid 0.0236 kerr 0.005 | NMF: cosA 0.995 errA 0.099 resid 0.0241 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0239
+  x=25     | Target fit: cosA 1.000 errA 0.005 resid 0.0238 kerr 0.003 | NMF: cosA 0.996 errA 0.078 resid 0.0243 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0242
+  x=40     | Target fit: cosA 1.000 errA 0.005 resid 0.0244 kerr 0.002 | NMF: cosA 1.000 errA 0.013 resid 0.0249 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0248
+  x=60     | Target fit: cosA 1.000 errA 0.005 resid 0.0252 kerr 0.001 | NMF: cosA 1.000 errA 0.009 resid 0.0256 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0256
+  x=100    | Target fit: cosA 1.000 errA 0.005 resid 0.0266 kerr 0.001 | NMF: cosA 1.000 errA 0.009 resid 0.0270 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0270
+== S3 rate separation
+  x=0.01   | Target fit: cosA 1.000 errA 0.005 resid 0.0261 kerr 0.001 | NMF: cosA 1.000 errA 0.008 resid 0.0264 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0265
+  x=0.03   | Target fit: cosA 1.000 errA 0.005 resid 0.0260 kerr 0.001 | NMF: cosA 1.000 errA 0.008 resid 0.0264 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0264
+  x=0.1    | Target fit: cosA 1.000 errA 0.005 resid 0.0258 kerr 0.002 | NMF: cosA 1.000 errA 0.010 resid 0.0262 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0262
+  x=0.3    | Target fit: cosA 1.000 errA 0.006 resid 0.0256 kerr 0.003 | NMF: cosA 1.000 errA 0.014 resid 0.0260 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0259
+  x=0.6    | Target fit: cosA 1.000 errA 0.007 resid 0.0254 kerr 0.007 | NMF: cosA 0.999 errA 0.023 resid 0.0258 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0258
+  x=0.9    | Target fit: cosA 1.000 errA 0.014 resid 0.0253 kerr 0.033 | NMF: cosA 0.999 errA 0.029 resid 0.0257 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0257
+  x=0.97   | Target fit: cosA 1.000 errA 0.014 resid 0.0253 kerr 0.033 | NMF: cosA 0.999 errA 0.030 resid 0.0257 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0257
+  x=1.0    | Target fit: cosA 1.000 errA 0.017 resid 0.0253 kerr 0.037 | NMF: cosA 0.999 errA 0.030 resid 0.0257 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0257
+== S4 time window
+  x=3      | Target fit: cosA 0.933 errA 0.185 resid 0.0262 kerr 0.999 | NMF: cosA 0.739 errA 0.432 resid 0.0266 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0265
+  x=10     | Target fit: cosA 1.000 errA 0.020 resid 0.0264 kerr 0.048 | NMF: cosA 0.866 errA 0.274 resid 0.0267 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0268
+  x=30     | Target fit: cosA 1.000 errA 0.007 resid 0.0267 kerr 0.005 | NMF: cosA 0.987 errA 0.099 resid 0.0271 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0271
+  x=100    | Target fit: cosA 1.000 errA 0.005 resid 0.0265 kerr 0.001 | NMF: cosA 1.000 errA 0.010 resid 0.0268 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0269
+  x=1000   | Target fit: cosA 1.000 errA 0.005 resid 0.0259 kerr 0.001 | NMF: cosA 1.000 errA 0.009 resid 0.0263 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0263
+== S5 reversible step
+  x=0.0    | Target fit: cosA 1.000 errA 0.005 resid 0.0259 | NMF: cosA 1.000 errA 0.009 resid 0.0263 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0263
+  x=0.1    | Target fit: cosA 0.998 errA 0.036 resid 0.0262 | NMF: cosA 1.000 errA 0.019 resid 0.0266 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0266
+  x=0.3    | Target fit: cosA 0.987 errA 0.096 resid 0.0267 | NMF: cosA 0.990 errA 0.085 resid 0.0270 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0271
+  x=1.0    | Target fit: cosA 0.920 errA 0.220 resid 0.0273 | NMF: cosA 0.968 errA 0.143 resid 0.0276 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0277
+  x=3.0    | Target fit: cosA 0.818 errA 0.301 resid 0.0272 | NMF: cosA 0.883 errA 0.260 resid 0.0274 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0276
+== S6 dispersive kinetics
+  x=0.0    | Target fit: cosA 1.000 errA 0.005 resid 0.0259 | NMF: cosA 1.000 errA 0.009 resid 0.0263 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0263
+  x=0.5    | Target fit: cosA 1.000 errA 0.014 resid 0.0283 | NMF: cosA 1.000 errA 0.009 resid 0.0264 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0264
+  x=1.0    | Target fit: cosA 0.998 errA 0.046 resid 0.0399 | NMF: cosA 1.000 errA 0.011 resid 0.0267 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0267
+  x=1.5    | Target fit: cosA 0.993 errA 0.088 resid 0.0500 | NMF: cosA 1.000 errA 0.021 resid 0.0271 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0272
+  x=2.0    | Target fit: cosA 0.985 errA 0.130 resid 0.0538 | NMF: cosA 0.997 errA 0.050 resid 0.0275 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0276
+== S8 grid
+  x=(6, 0.1) | Target fit: cosA 1.000 errA 0.015 resid 0.0702 kerr 0.044 | NMF: cosA 0.992 errA 0.117 resid 0.0720 | rank GD/σ [2, 2, 2]/[2, 2, 2] noise 0.0712
+  x=(6, 0.5) | Target fit: cosA 0.998 errA 0.040 resid 0.0702 kerr 0.569 | NMF: cosA 0.992 errA 0.120 resid 0.0719 | rank GD/σ [2, 2, 2]/[2, 2, 2] noise 0.0712
+  x=(6, 0.8) | Target fit: cosA 0.999 errA 0.028 resid 0.0702 kerr 0.349 | NMF: cosA 0.992 errA 0.122 resid 0.0719 | rank GD/σ [2, 2, 2]/[2, 2, 2] noise 0.0712
+  x=(6, 0.95) | Target fit: cosA 0.999 errA 0.027 resid 0.0702 kerr 0.296 | NMF: cosA 0.992 errA 0.122 resid 0.0719 | rank GD/σ [2, 2, 2]/[2, 2, 2] noise 0.0712
+  x=(12, 0.1) | Target fit: cosA 1.000 errA 0.015 resid 0.0704 kerr 0.026 | NMF: cosA 0.995 errA 0.097 resid 0.0723 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0714
+  x=(12, 0.5) | Target fit: cosA 1.000 errA 0.022 resid 0.0704 kerr 0.070 | NMF: cosA 0.994 errA 0.110 resid 0.0723 | rank GD/σ [2, 2, 2]/[3, 3, 3] noise 0.0714
+  x=(12, 0.8) | Target fit: cosA 0.999 errA 0.031 resid 0.0704 kerr 0.220 | NMF: cosA 0.993 errA 0.113 resid 0.0723 | rank GD/σ [2, 2, 2]/[3, 3, 3] noise 0.0715
+  x=(12, 0.95) | Target fit: cosA 0.999 errA 0.035 resid 0.0705 kerr 0.310 | NMF: cosA 0.993 errA 0.115 resid 0.0723 | rank GD/σ [2, 2, 2]/[3, 3, 3] noise 0.0715
+  x=(25, 0.1) | Target fit: cosA 1.000 errA 0.015 resid 0.0713 kerr 0.011 | NMF: cosA 0.998 errA 0.068 resid 0.0732 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0724
+  x=(25, 0.5) | Target fit: cosA 1.000 errA 0.020 resid 0.0714 kerr 0.013 | NMF: cosA 0.998 errA 0.061 resid 0.0732 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0724
+  x=(25, 0.8) | Target fit: cosA 0.999 errA 0.025 resid 0.0714 kerr 0.050 | NMF: cosA 0.997 errA 0.067 resid 0.0733 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0724
+  x=(25, 0.95) | Target fit: cosA 0.999 errA 0.031 resid 0.0714 kerr 0.087 | NMF: cosA 0.997 errA 0.070 resid 0.0733 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0725
+  x=(60, 0.1) | Target fit: cosA 1.000 errA 0.015 resid 0.0753 kerr 0.006 | NMF: cosA 1.000 errA 0.021 resid 0.0769 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0764
+  x=(60, 0.5) | Target fit: cosA 1.000 errA 0.020 resid 0.0746 kerr 0.012 | NMF: cosA 0.999 errA 0.035 resid 0.0763 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0757
+  x=(60, 0.8) | Target fit: cosA 0.999 errA 0.027 resid 0.0745 kerr 0.042 | NMF: cosA 0.997 errA 0.052 resid 0.0761 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0756
+  x=(60, 0.95) | Target fit: cosA 0.999 errA 0.031 resid 0.0744 kerr 0.058 | NMF: cosA 0.996 errA 0.063 resid 0.0761 | rank GD/σ [3, 3, 3]/[3, 3, 3] noise 0.0755
+== S7 difference data
+  x=None   | Target fit: cosA 0.771 errA 0.254 resid 0.0264 kerr 0.001 | NMF: cosA 0.551 errA 0.816 resid 0.8040 | Target fit, true ordering: cosA 1.000 errA 0.007 resid 0.0264 kerr 0.001 | Target fit, g added back: cosA 1.000 errA 0.006 resid 0.0255 | NMF, g added back: cosA 0.985 errA 0.145 resid 0.0257 | rank GD/σ [4, 4, 4]/[4, 4, 4] noise 0.0269 | orderings cos [1.0, 0.771, 0.934, 0.596, 0.696, 0.597] neg 0.80

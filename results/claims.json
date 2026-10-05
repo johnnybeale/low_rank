@@ -1,0 +1,141 @@
+{
+ "C1_eigs_nonpositive": {
+  "max_real_eig": 3.267731137762686e-15
+ },
+ "C1_negative_semidefinite": {
+  "frac_with_positive_quadratic_form": 1.0
+ },
+ "C1_complex_eigs": {
+  "frac_with_complex_eigs": 0.518
+ },
+ "C2_orthogonal_random_K": {
+  "median_max_offdiag": 0.8042384144108202
+ },
+ "C2_orthogonal_detailed_balance": {
+  "median_max_offdiag": 0.5339889594981654
+ },
+ "C2_pi_weighted_orthogonal_detailed_balance": {
+  "median_max_offdiag": 1.85623335205089e-15
+ },
+ "C2_complex_eigs_detailed_balance": {
+  "frac": 0.0
+ },
+ "C2_orthogonal_linear_chain": {
+  "max_offdiag": 0.7071067811865476
+ },
+ "C3_V_equals_B": {
+  "mean_abs_cos_rows": 0.6457462419722363,
+  "per_component": [
+   0.7690003727055255,
+   0.17492692434714416,
+   0.9933114288640393
+  ],
+  "max_subspace_angle_deg": 4.7533892155625274e-14
+ },
+ "C3_B_rows_orthogonal": {
+  "max_offdiag": 0.8666269558824699
+ },
+ "C4_U_equals_APsi": {
+  "mean_abs_cos": 0.7357608416222986,
+  "APsi_orth_defect": 0.6445851556939038
+ },
+ "C5_shapes": {
+  "Psi": [
+   3,
+   3
+  ],
+  "U": [
+   301,
+   3
+  ],
+  "conforms": false
+ },
+ "C6_fig1_population_conserved": {
+  "column_sums": [
+   -1.0,
+   0.95,
+   0.05
+  ],
+  "row_sums": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "C7_chain_orderings": {
+  "n": 6,
+  "resid": [
+   6.16353367606854e-16,
+   2.9393503844742773e-15,
+   1.6133194946055779e-15,
+   4.808187301153298e-13,
+   2.6726512752128626e-14,
+   2.222256025358469e-13
+  ],
+  "rates": [
+   [
+    5.0,
+    0.3,
+    0.01
+   ],
+   [
+    5.0,
+    0.01,
+    0.3
+   ],
+   [
+    0.3,
+    5.0,
+    0.01
+   ],
+   [
+    0.3,
+    0.01,
+    5.0
+   ],
+   [
+    0.01,
+    5.0,
+    0.3
+   ],
+   [
+    0.01,
+    0.3,
+    5.0
+   ]
+  ],
+  "min_A": [
+   -4.675621868843739e-19,
+   -0.8608586837090827,
+   -1.0,
+   -0.8895954260177688,
+   -1.0,
+   -0.8895954260177696
+  ],
+  "cos_A": [
+   1.0,
+   0.9171246405710686,
+   0.852768245321597,
+   0.6738669574314664,
+   0.7577065244841878,
+   0.6616805960229881
+  ]
+ },
+ "C8_rank": {
+  "D1 linear 3-state": 3,
+  "D2 parallel 4-state": 4,
+  "D3 photocycle 4-state": 4
+ },
+ "C9_sigma_vs_phi_p0": {
+  "sigma": [
+   50.948391779314875,
+   44.15332482412893,
+   25.67037554687996
+  ],
+  "phi_p0": [
+   1.0,
+   1.4886458551295738,
+   1.4528603938781326
+  ]
+ }
+}

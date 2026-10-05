@@ -1,0 +1,96 @@
+[
+ {
+  "dataset": "D1 linear 3-state",
+  "method": "Draft SVD recipe",
+  "cos_A": 0.46481887943146405,
+  "cos_P": 0.4399086127622149,
+  "resid": 0.7590657800336539,
+  "rates": [
+   4.4581,
+   0.155
+  ]
+ },
+ {
+  "dataset": "D1 linear 3-state",
+  "method": "Global + target fit",
+  "cos_A": 0.9999889069607956,
+  "cos_P": 0.999999985952253,
+  "resid": 0.025969285782331958,
+  "rates": [
+   1.0003,
+   0.05
+  ]
+ },
+ {
+  "dataset": "D1 linear 3-state",
+  "method": "NMF",
+  "cos_A": 0.9999599639827754,
+  "cos_P": 0.9999575237795822,
+  "resid": 0.026370272913509647,
+  "rates": null
+ },
+ {
+  "dataset": "D2 parallel 4-state",
+  "method": "Draft SVD recipe",
+  "cos_A": 0.4033830658031532,
+  "cos_P": 0.09966642320134513,
+  "resid": 1.1799844220151439,
+  "rates": [
+   0.4658,
+   0.2876,
+   0.007
+  ]
+ },
+ {
+  "dataset": "D2 parallel 4-state",
+  "method": "Global + target fit",
+  "cos_A": 0.9994408873538475,
+  "cos_P": 0.9999997841222938,
+  "resid": 0.02958109817112318,
+  "rates": [
+   1.9917,
+   0.2007,
+   0.02
+  ]
+ },
+ {
+  "dataset": "D2 parallel 4-state",
+  "method": "NMF",
+  "cos_A": 0.7611344039108138,
+  "cos_P": 0.8338773671327425,
+  "resid": 0.02981235373662642,
+  "rates": null
+ },
+ {
+  "dataset": "D3 photocycle 4-state",
+  "method": "Draft SVD recipe",
+  "cos_A": 0.08387617168813924,
+  "cos_P": 0.05533806814514254,
+  "resid": 0.7805897938026393,
+  "rates": [
+   14.6988,
+   6.059,
+   0.3446
+  ]
+ },
+ {
+  "dataset": "D3 photocycle 4-state",
+  "method": "Global + target fit",
+  "cos_A": 0.9999809803121928,
+  "cos_P": 0.999999872101295,
+  "resid": 0.027197263284535565,
+  "rates": [
+   5.0044,
+   0.2992,
+   0.01
+  ]
+ },
+ {
+  "dataset": "D3 photocycle 4-state",
+  "method": "NMF",
+  "cos_A": 0.984528481460631,
+  "cos_P": 0.9608458445771241,
+  "resid": 0.027381266224816545,
+  "rates": null
+ }
+]
