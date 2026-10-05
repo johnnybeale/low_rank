@@ -61,7 +61,8 @@ def _model_M(K, p0, rates):
 class KineticSpace:
     """The (n-1)^2 (p0 known) or n(n-1) (p0 unknown) dimensional space of M."""
 
-    def __init__(self, X, t, n, p0=None, g=None, sigma=None, n_starts=12, seed=0, alpha_max=np.inf):
+    def __init__(self, X, t, n, p0=None, g=None, sigma=None, n_starts=12, seed=0, alpha_max=np.inf,
+                 max_rows=None):
         self.X, self.t, self.n = X, t, n
         self.p0 = None if p0 is None else np.asarray(p0, float)
         self.g = g
@@ -97,6 +98,18 @@ class KineticSpace:
         # scale for rate penalties, and per-state spectral noise
         self.kscale = self.rates.min()
         self.Ascale = np.abs(self.DAS).max()
+        # constraints are checked on a subset of rows (channels / voxels) when the
+        # data are large: the rows with the strongest signal, where they bind,
+        # plus a random sample.  Final spectra always use every row.
+        if max_rows is not None and m > max_rows:
+            rng = np.random.default_rng(seed)
+            strong = np.argsort(-np.abs(X).max(1))[: int(0.8 * max_rows)]
+            rest = np.setdiff1d(np.arange(m), strong)
+            self.rows = np.sort(np.r_[strong, rng.choice(rest, max_rows - len(strong), replace=False)])
+        else:
+            self.rows = np.arange(m)
+        self.DAS_c = self.DAS[self.rows]
+        self.g_c = None if g is None else g[self.rows]
 
     # ---- parametrisation --------------------------------------------------
     def M(self, theta):
@@ -114,6 +127,14 @@ class KineticSpace:
         return dict(M=M, A=A, K=K, P=P, A_abs=A + alpha * self.g[:, None] if self.g is not None else A,
                     alpha=alpha)
 
+    def unpack_c(self, theta, alpha=0.0):
+        """As unpack, but spectra only on the constraint rows (fast)."""
+        M = self.M(theta)
+        Minv = np.linalg.inv(M)
+        A = self.DAS_c @ Minv
+        return dict(M=M, A=A, K=M @ self.Lam @ Minv, P=M @ self.B,
+                    A_abs=A + alpha * self.g_c[:, None] if self.g_c is not None else A)
+
     def sigma_A(self, P):
         """Std of each state spectrum from the data noise: sigma sqrt(diag((P P^T)^-1))."""
         return self.sigma * np.sqrt(np.clip(np.diag(np.linalg.inv(P @ P.T)), 0, None))
@@ -123,9 +144,9 @@ class KineticSpace:
         """Residual vector of constraint violations, each in noise units
         (spectra) or relative to the fastest rate (rate constants)."""
         try:
-            s = self.unpack(theta, alpha)
+            s = self.unpack_c(theta, alpha)
         except np.linalg.LinAlgError:
-            return np.full(self.X.shape[0] * self.n + self.n * self.n, 1e3)
+            return np.full(len(self.rows) * self.n + self.n * self.n + 2, 1e3)
         sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
         vA = np.clip(-s["A_abs"] / sA[None, :] - 2.0, 0, None)  # allow 2 sigma of noise
         Koff = s["K"] - np.diag(np.diag(s["K"]))
@@ -142,9 +163,9 @@ class KineticSpace:
         """Difference data: smallest alpha >= 0 that makes A + alpha g feasible."""
         if self.g is None:
             return 0.0
-        s = self.unpack(theta)
+        s = self.unpack_c(theta)
         sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
-        A, g = s["A"], self.g
+        A, g = s["A"], self.g_c
         # need A[:, i] + alpha g >= -2 sA_i wherever g > 0
         need = np.where(g[:, None] > 1e-3 * g.max(), (-A - 2 * sA[None, :]) / g[:, None], -np.inf)
         return float(max(0.0, need.max()))
@@ -216,7 +237,7 @@ def explore(ks: KineticSpace, n_random=60, seed=0, seeds=()):
         # sparse objective
         def obj_sparse(th):
             try:
-                return _sparsity(ks.unpack(th)["K"], ks.kscale)
+                return _sparsity(ks.unpack_c(th)["K"], ks.kscale)
             except np.linalg.LinAlgError:
                 return np.zeros(ks.n * ks.n)
         out = run(th0, obj_sparse)
@@ -240,7 +261,7 @@ def _align(ref_A, A, P, K):
 
 
 def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
-            alpha_slack=1.25, g_floor=0.0):
+            alpha_slack=1.25, g_floor=0.0, max_rows=None):
     """Full pipeline.  Returns point estimate, feasible band and candidate table.
 
     g: ground-state spectrum for difference data (dX = (A - alpha g) P).  alpha is
@@ -258,7 +279,7 @@ def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
         n = lr.estimate_rank(X, sigma)
     if p0 is None:
         p0 = np.eye(n)[0]  # photo-triggered default: only state 1 at t = 0
-    ks = KineticSpace(X, t, n, p0=p0, g=g, sigma=sigma, seed=seed)
+    ks = KineticSpace(X, t, n, p0=p0, g=g, sigma=sigma, seed=seed, max_rows=max_rows)
     cands = screen_candidates(ks)
     if g is not None:
         ok = [c for c in cands if c["infeas"] < FEAS_TOL]

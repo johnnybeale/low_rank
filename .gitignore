@@ -4,3 +4,12 @@ __pycache__/
 *.pyc
 .DS_Store
 main.pdf
+
+# pdb_modelling: large, regenerable outputs (see pdb_modelling/README.md)
+pdb_modelling/**/mtz/
+pdb_modelling/**/ensembles/
+pdb_modelling/**/xtrapol8_fofo/
+pdb_modelling/**/sf.npz
+pdb_modelling/**/difference_maps/*.ccp4
+pdb_modelling/difference_maps/*.mtz
+pdb_modelling/f1.00/difference_maps/*.mtz

@@ -120,7 +120,8 @@ def mask_around(centre_frac, radius=6.0):
 # --------------------------------------------------------------------------
 # a time-resolved experiment
 # --------------------------------------------------------------------------
-def simulate(f_act=0.2, noise=0.01, move_scale=1.0, seed=0, n_atoms=400):
+def simulate(f_act=0.2, noise=0.01, move_scale=1.0, seed=0, n_atoms=400, times=TIMES, noise_dark=None,
+             rates=RATES):
     """Returns dict with the Fo-Fo matrix (reflections x delays), difference
     maps in the mask (voxels x delays) and every ground truth needed."""
     rng = np.random.default_rng(1000 + seed)
@@ -128,14 +129,16 @@ def simulate(f_act=0.2, noise=0.01, move_scale=1.0, seed=0, n_atoms=400):
     H = hkl_list()
     Fs = np.array([structure_factors(H, s) for s in states])  # (4, nrefl)
     Fd = Fs[0]
-    K = lr.linear_K(RATES)
-    P = lr.populations(K, [1, 0, 0], TIMES)                   # intermediates (3, T)
+    K = lr.linear_K(rates)
+    times = np.asarray(times, float)
+    P = lr.populations(K, [1, 0, 0], times)                   # intermediates (3, T)
     Ft = (1 - f_act) * Fd[:, None] + f_act * (Fs[1:].T @ P)   # complex, (nrefl, T)
     # measurement: |F| with Poisson-like errors sigma = noise * sqrt(|F| <|F|>)
     mF = np.abs(Fd).mean()
     sig = lambda F: noise * np.sqrt(np.abs(F) * mF)
     Fobs_t = np.abs(Ft) + sig(Ft) * rng.standard_normal(Ft.shape)
-    Fobs_d = np.abs(Fd) + sig(Fd) * rng.standard_normal(Fd.shape)
+    nd = noise if noise_dark is None else noise_dark
+    Fobs_d = np.abs(Fd) + nd / max(noise, 1e-12) * sig(Fd) * rng.standard_normal(Fd.shape)
     dF = Fobs_t - Fobs_d[:, None]
     dF_true = np.abs(Ft) - np.abs(Fd)[:, None]                # noise-free Fo-Fo
     dF_lin = np.real((Ft - Fd[:, None]) * np.exp(-1j * np.angle(Fd))[:, None])  # first order
@@ -145,10 +148,10 @@ def simulate(f_act=0.2, noise=0.01, move_scale=1.0, seed=0, n_atoms=400):
     F000 = 6.0 * len(states[0])
     rho = np.array([fft_map(H, F, F000)[mask] for F in Fs])   # true state maps (4, vox)
     truth_A = f_act * (rho[1:] - rho[0]).T                    # true difference "spectra" (vox, 3)
-    return dict(H=H, Fs=Fs, P=P, K=K, t=TIMES, f=f_act, noise=noise,
+    return dict(H=H, Fs=Fs, P=P, K=K, t=times, rates=list(rates), f=f_act, noise=noise,
                 dF=dF, dF_true=dF_true, dF_lin=dF_lin, sigma_dF=np.sqrt(sig(Fd) ** 2 * 2),
                 X_map=to_map(dF), X_map_true=to_map(dF_true), X_map_lin=to_map(dF_lin),
-                rho=rho, g=rho[0], truth=dict(A=truth_A, P=P, K=K, p0=np.array([1.0, 0, 0]), t=TIMES),
+                rho=rho, g=rho[0], truth=dict(A=truth_A, P=P, K=K, p0=np.array([1.0, 0, 0]), t=times),
                 mask=mask, snr=float(np.linalg.norm(dF_true) / np.linalg.norm(dF - dF_true)))
 
 
@@ -182,7 +185,7 @@ def analyse(d, which="X_map", n_random=30, seed=0):
     ext = [g + r["A"][:, perm[i]] / max(r["alpha"], 1e-6) for i in range(3)]
     out["Constrained kinetic"] = dict(
         err_A=s["err_A"], alpha=r["alpha"], lof=r["lof"], spread=r["spread"],
-        rates=r["rates"].tolist(), rate_err=float(np.max(np.abs(np.sort(r["rates"]) - np.sort(RATES)) / np.sort(RATES))),
+        rates=r["rates"].tolist(), rate_err=float(np.max(np.abs(np.sort(r["rates"]) - np.sort(d["rates"])) / np.sort(d["rates"]))),
         cc_ext=[map_cc(ext[i], d["rho"][i + 1]) for i in range(3)])
     # earlier methods on the same maps
     tf = lr.target_fit(X, t, lr.linear_K, 2, [1, 0, 0])

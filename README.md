@@ -25,6 +25,9 @@ python3 -m venv .venv
 | `resolve.py` | Constrained kinetic resolution: feasible set of first-order models under non-negativity and valid-rate constraints; point estimate, feasible band, rate ranges, lack-of-fit |
 | `bench_resolve.py`, `resolve_examples.py` | Benchmark and example figures for `resolve.py` |
 | `crystal.py`, `crystal_plot.py` | Toy TR crystallography: structure factors, Fo−Fo amplitudes and difference maps, analysis |
+| `crystal_timepoints.py` | How many delays are needed: sweep of the number and spacing of delays |
+| `pdb_modelling/` | TtCarH real-model simulation: ensembles, error-free MTZ to 1.5 Å, Xtrapol8 light-minus-dark maps, analysis (see its README) |
+| `final_results/` | Write-up of the results so far (`RESULTS.md`) and the figures it cites |
 | `test_lowrank.py` | pytest suite; tests marked `draft` document failures of the draft's recipe |
 | `results/`, `figures/` | Outputs of the scripts above |
 
