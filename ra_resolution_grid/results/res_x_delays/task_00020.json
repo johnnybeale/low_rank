@@ -1,0 +1,1 @@
+{"error": "LinAlgError('Singular matrix')", "task": 20, "grid": "res_x_delays", "seed": 0, "n_delays": 8, "f": 0.3, "dmin": 1.5, "noise": true, "status": "failed", "runtime_s": 26.8, "host": "ra-c-063.psi.ch", "python": "3.12.12"}
