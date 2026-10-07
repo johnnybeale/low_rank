@@ -1,6 +1,6 @@
 # Resolving intermediates in time-resolved data: results so far
 
-*J. Beale, 5 October 2026. Synthetic-data study accompanying the draft "Low-rank methods for time-resolved experiments".*
+*J. Beale, 5 October 2026 (updated 7 October 2026). Synthetic-data study accompanying the draft "Low-rank methods for time-resolved experiments".*
 
 ## Summary
 
@@ -12,6 +12,7 @@ The draft's SVD recipe, applied as written, does not recover the intermediate st
 - **Crystallography:** on a simulated time-resolved crystallography series, it recovers rates to within 3% and intermediate structures at map correlation 0.94–0.999 from Fo−Fo difference maps.
 - **Delays needed:** 5–6 log-spaced delays are enough for a three-intermediate system, and spacing matters more than count.
 - **Real models (TtCarH, 6 structures):** on an error-free simulated Fo−Fo series, all five lifetimes come back to within 16%, including the 1 ns formation from dark. The intermediate maps reach the Fo−Fo limit (extrapolated map CC 0.97–0.99, against 0.85–0.95 for the dark map).
+- **Realistic errors set the experiment design (TtCarH, 1,020 simulated experiments):** reliable kinetics need about 15–20 delays at 1.5–1.8 Å. At 2.0–2.3 Å, 30% activation is not enough even with 40 delays, and 50–70% activation is needed. From 2.6 Å almost no setting tested works. 10% activation or less, or 7 delays or fewer, fail at every resolution.
 
 All results are from synthetic data with known ground truth. None has yet been tested on a real dataset.
 
@@ -166,18 +167,79 @@ Main points:
 
 **Figure 8.** Difference-map slices through the chain A cobalamin site (deposited models, f = 0.3): true difference, raw Fo−Fo at the delay where each intermediate peaks, and recovered map, contoured at ±3σ and ±5σ.
 
-## 6. Limitations
+## 6. Realistic measurement errors: what the experiment needs
 
-- **No measurement errors in the TtCarH runs yet.** The cleaned-model residue selection is rule-based and needs expert review (`pdb_modelling/states_clean/changed_residues.csv`).
+With realistic errors, the TtCarH series behaves very differently from the error-free case. The method still reaches the Fo−Fo limit wherever the kinetics are recoverable. But how many delays and how much activation an experiment needs now depends strongly on the resolution of the data. At 1.5–1.8 Å, 15–20 delays and 20–70% activation are enough. At the 2.0–2.3 Å of the real TtCarH data, 30% activation is not enough even with 40 delays, and 50–70% activation is needed. From 2.6 Å no setting tested is reliable.
+
+### Error model
+
+The errors are calibrated on the measured 9S06 dark intensities (`pdb_modelling/error_model.py`):
+
+- **Form:** σ(I)² = a + g·I + (ε·I)² in each resolution shell, for the background, counting and multiplicative terms.
+- **Anisotropy:** the crystal's anisotropic falloff, a relative B of +10 Å² along b* and −10 Å² along c*.
+- **Amplitudes:** French–Wilson.
+
+The model reproduces 9S06's ⟨I/σ⟩ in every shell (87 down to 1.8), and the 3–30× larger relative error of weak reflections compared with strong ones in the same shell.
+
+A crystal at resolution d is a **PDB-median crystal**, from 83,000 X-ray entries in `formatted_pdb_table.xlsx`:
+
+- every atom's B is shifted so the mean B equals the PDB median at d (about 6.0·d^2.2: 19 Å² at 1.5 Å, 30 Å² at 2.0 Å);
+- the errors are scaled so that the overall and outer-shell ⟨I/σ⟩ equal the PDB medians at d (about 12–17 and 2.4–2.9).
+
+The dark dataset is measured once, and its noise is shared by every light-minus-dark difference; each delay is measured independently. The light-induced Fo−Fo signal-to-noise is about 0.7 at 30% activation, at every resolution.
+
+### Sweeps at 1.5 Å
+
+![Figure 9](fig9_sweeps_with_errors_1p5A.png)
+
+**Figure 9.** The three sweeps at 1.5 Å, with errors (blue: median, interquartile range and range of 10 replicates) and without (grey dashed).
+
+| | Perfect data | With errors |
+| --- | --- | --- |
+| Delays for every lifetime within 10% | 8 | 15–20 (8/10 replicates), 28 (10/10) |
+| Best activation for the kinetics | lowest (no noise, so only nonlinearity matters) | 30–50% (2.5–3.2% worst lifetime error); 10% or less fails, 100% is 10% off |
+| Difference-map CC (worst state), 30% activation | 0.91 | 0.71 (Fo−Fo limit 0.71) |
+| Extrapolated maps beat the dark map | always | only from about 30% activation and about 20 delays |
+
+### Resolution × delays and resolution × activation
+
+This uses 102 grid points × 10 replicates = 1,020 simulated experiments, run on ra (`ra_resolution_grid/`). A replicate is "reliable" when every lifetime is within 10% of the truth. Five runs failed with a singular-matrix error, all at points where the method was already failing, and they count as not reliable.
+
+![Figure 10](fig10_resolution_design.png)
+
+**Figure 10.** (a, b) Fraction of reliable replicates over resolution × number of delays (30% activation) and resolution × activation (28 delays); cells at 80% or more are outlined. (c) Fewest delays needed. (d) The activation window.
+
+| Resolution | Fewest delays, 80% of replicates reliable (30% activation) | Fewest delays, 50% reliable | Activations with 80% reliable (28 delays) |
+| --- | --- | --- | --- |
+| 1.5 Å | 15 | 10 | 20, 30, 50, 70% |
+| 1.8 Å | 20 | 15 | 30, 50, 70% |
+| 2.0 Å | not reached (best 70%) | 15 | 50, 70% |
+| 2.3 Å | 40 | 15 | 50, 70% |
+| 2.6 Å | not reached (best 60%) | 28 | none (best 60% at 50%) |
+| 3.0 Å | not reached (best 40%) | not reached | 70% |
+
+Main points:
+
+- **Lower resolution needs more delays and higher activation.** At 1.5–1.8 Å the design is forgiving. At 2.0–2.3 Å, where the real TtCarH data are, raising activation to 50–70% is more effective than adding delays.
+- **Some settings fail at every resolution:** 10% activation or less, 7 delays or fewer, and full activation, which is at most 50% reliable because the |F| nonlinearity takes over.
+- **The loss at low resolution isn't weaker data.** The overall Fo−Fo signal-to-noise is about 0.7 at every resolution, by design of the PDB-median crystals. What changes is the number of independent reflections carrying that signal.
+- **The difference-map CC stays about 0.7 at every resolution.** It is measured against truth maps at the same resolution, so it shows how much of the recoverable information was recovered, not how much detail can be seen.
+- **Uncertainty:** with 10 replicates, a fraction reliable has a one-sigma uncertainty of about ±15% near 50%. Neighbouring cells (2.0 against 2.3 Å) differ within that noise; the trends across the grid are robust.
+
+## 7. Limitations
+
+- **Error model.** It is calibrated on one dataset (9S06) and scaled to PDB medians from entries up to March 2017, which are mostly cryo and synchrotron data. At 2.4–2.9 Å, the simulated data have about half the real fraction of negative intensities. Errors from scaling between datasets, non-isomorphism and refined (rather than true) dark phases are not included.
+- **The error bar does not work under noise for 6 states.** The search in `resolve.py` finds only one feasible solution, so the spread is 0. One matrix inversion is also unprotected; that caused the 5 failed runs.
+- **The cleaned-model residue selection is rule-based** and needs expert review (`pdb_modelling/states_clean/changed_residues.csv`).
 - **Synthetic data only.** The crystal is a toy model: no symmetry, no scaling or partiality errors, complete isotropic data, and true dark phases. Each of these would add error.
 - **Narrow tests of the number of delays.** They cover 3 intermediates in a chain, with n and p₀ given. Branched or reversible mechanisms, or more states, will need more delays.
 - **Rate uncertainty from the global fit is not propagated into the error bar.** As a result, the spread runs slightly low on the noisiest and shortest-window data (16% against an actual 18%).
 - **Wrong number of states.** When the apparent rank is lower than the true number of states, no method here detects it.
 
-## 7. Next steps
+## 8. Next steps
 
 1. Test on a real Fo−Fo series and on one real transient-absorption dataset. This needs a loader for CCP4/MRC maps plus a dark map and a mask.
-2. Propagate rate uncertainty into the error bar.
+2. Fix the error-bar search under noise (start the edge-seeking optimisations from the feasible solution), propagate rate uncertainty into it, and guard the matrix inversion that failed in 5 runs.
 3. Rerun the delay-count study for 4–5 intermediates and for branched mechanisms.
 
 ## Reproducing
@@ -190,6 +252,10 @@ From the repository root:
 .venv/bin/python crystal.py && .venv/bin/python crystal_plot.py   # Figure 3  (~1 min)
 .venv/bin/python crystal_timepoints.py    # Figure 4  (~4 min)
 .venv/bin/python -m pytest -q             # 27 tests
+cd pdb_modelling && ../.venv/bin/python sweep.py delays_noisy activation_noisy resolution_noisy --seeds 10 \
+    && ../.venv/bin/python plot_noisy_sweeps.py                           # Figure 9 (~8 h on 8 cores)
 ```
+
+Figure 10 comes from the ra grid: see `ra_resolution_grid/README.md` (SLURM array; `python aggregate.py && python plot_design.py`).
 
 The scripts write to `figures/`; the copies here are the versions cited above. Raw numbers are in `results/`.

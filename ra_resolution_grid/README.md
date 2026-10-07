@@ -88,6 +88,7 @@ This writes to `summary/`:
 | `all_runs.csv` | one row per run, every metric |
 | `grid_summary.csv` | per grid point: the number of replicates, the median and quartiles of each metric, and `frac_reliable` (the fraction of replicates with every lifetime within 10 %) |
 | `res_x_delays.png`, `res_x_activation.png` | heat maps: fraction reliable, median worst lifetime error, median difference-map CC and median extrapolated-map CC |
+| `design_map.png` | from `python plot_design.py`: the design summary (fraction reliable with the ≥ 80 % cells outlined, fewest delays and activation window per resolution) |
 
 Copy `results/` and `summary/` back. They're small, a few MB.
 

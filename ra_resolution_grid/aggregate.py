@@ -27,11 +27,11 @@ METRICS = ["life_err_pct", "pop_err", "dmap_cc", "oracle_cc", "ext_cc", "dark_cc
            "r_iso_obs_max", "nonlin", "rank_gd"]
 
 
-def load():
+def load(include_failed=False):
     rows = []
     for p in glob.glob(os.path.join(HERE, "results", "*", "task_*.json")):
         r = json.load(open(p))
-        if r.get("status") == "ok":
+        if r.get("status") == "ok" or include_failed:
             rows.append(r)
     return rows
 
@@ -42,9 +42,12 @@ def summarise(rows):
         g = [r for r in rows if r["grid"] == grid]
         for d in sorted({r["dmin"] for r in g}):
             for y in sorted({r[ykey] for r in g if r["dmin"] == d}):
-                rr = [r for r in g if r["dmin"] == d and r[ykey] == y]
-                row = dict(grid=grid, dmin=d, **{ykey: y}, n=len(rr),
-                           frac_reliable=float(np.mean([r["life_err_pct"] < 10 for r in rr])))
+                rr_all = [r for r in g if r["dmin"] == d and r[ykey] == y]
+                rr = [r for r in rr_all if r.get("status") == "ok"]
+                # a failed run (method error, e.g. singular matrix) counts as not reliable
+                row = dict(grid=grid, dmin=d, **{ykey: y}, n=len(rr), n_failed=len(rr_all) - len(rr),
+                           frac_reliable=float(np.mean([r.get("status") == "ok" and r["life_err_pct"] < 10
+                                                        for r in rr_all])))
                 for m in METRICS:
                     v = np.array([r[m] for r in rr if m in r], float)
                     if len(v):
@@ -93,9 +96,10 @@ def heatmaps(summary):
             ax.set_ylabel(ylab)
             ax.set_title(title, fontsize=9.5, loc="left")
             ax.invert_xaxis()
-        n = sorted({r["n"] for r in s})
+        nf = sum(r.get("n_failed", 0) for r in s)
         fig.suptitle(f"{grid}: TtCarH with realistic errors (PDB-median crystal at each resolution); "
-                     f"replicates per point: {n[0]}–{n[-1]}", fontsize=10.5, x=0.01, ha="left")
+                     f"10 replicates per point ({nf} method failures, counted as not reliable)",
+                     fontsize=10.5, x=0.01, ha="left")
         fig.tight_layout(rect=(0, 0, 1, 0.94))
         fig.savefig(os.path.join(OUT, f"{grid}.png"), dpi=150)
         plt.close(fig)
@@ -103,9 +107,10 @@ def heatmaps(summary):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    rows = load()
+    rows_all = load(include_failed=True)
+    rows = [r for r in rows_all if r.get("status") == "ok"]
     tasks = rg.task_table()
-    print(f"{len(rows)} of {len(tasks)} runs finished")
+    print(f"{len(rows_all)} of {len(tasks)} runs finished ({len(rows_all) - len(rows)} failed, counted as not reliable)")
     if not rows:
         return
     keys = sorted({k for r in rows for k in r if not isinstance(r[k], (list, dict))})
@@ -113,8 +118,9 @@ def main():
         w = csv.DictWriter(fh, fieldnames=keys, extrasaction="ignore")
         w.writeheader()
         w.writerows(sorted(rows, key=lambda r: r["task"]))
-    summary = summarise(rows)
-    keys = sorted({k for r in summary for k in r}, key=lambda k: (k not in ("grid", "dmin", "n_delays", "f", "n"), k))
+    summary = summarise(rows_all)
+    keys = sorted({k for r in summary for k in r},
+                  key=lambda k: (k not in ("grid", "dmin", "n_delays", "f", "n", "n_failed"), k))
     with open(os.path.join(OUT, "grid_summary.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=keys)
         w.writeheader()
