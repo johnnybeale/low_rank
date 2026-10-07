@@ -75,52 +75,57 @@ if __name__ == "__main__":
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    import figstyle as fs
+
     P = populations(DELAYS)
     np.savetxt(os.path.join(OUT, "populations.csv"),
                np.column_stack([DELAYS, P.T]), delimiter=",",
                header="delay_s," + ",".join(STATES), comments="", fmt="%.6g")
-    tf = np.logspace(np.log10(DELAYS[0]) - 0.5, -0.5, 400)
-    Af, Ad = activated(tf), activated(DELAYS)
-    cols = {"dark*": "#8a8a85", "I1": "#2a78d6", "I2": "#eb6834", "I3": "#1baf7a", "I4": "#eda100", "I5": "#e87ba4"}
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.2), gridspec_kw=dict(width_ratios=[1.35, 1]))
-    ax = axes[0]
-    for i, s in enumerate(KIN_STATES):
-        ax.plot(tf, Af[i], color=cols[s], lw=2)
-        ax.plot(DELAYS, Ad[i], "o", color=cols[s], ms=3.5)
-        if s in STRUCT_DELAY:
-            td = STRUCT_DELAY[s]
-            ax.annotate(f"{s} ({PDB[s]})", (td, activated([td])[i, 0]), xytext=(0, 7),
-                        textcoords="offset points", ha="center", fontsize=8, color=cols[s])
-            ax.axvline(td, color=cols[s], lw=0.8, ls=":", alpha=0.7)
-        else:
-            ax.annotate("dark", (DELAYS[0], 1.0), xytext=(4, 4), textcoords="offset points", fontsize=8,
-                        color=cols[s])
-    ax.set_xscale("log")
-    ax.set_ylim(0, 1.1)
-    ax.set_xlabel("delay (s)", fontsize=9)
-    ax.set_ylabel("fraction of activated molecules", fontsize=9)
-    ax.set_title("Populations of the activated molecules", fontsize=10, loc="left")
     taus = ([TAU_FORM] if DARK_START else []) + LIFETIMES
-    ax.text(0.99, 0.6, "lifetimes:\n" + "\n".join(fmt_t(x) for x in taus), transform=ax.transAxes,
-            fontsize=8, color="0.35", va="top", ha="right")
+    steps = (["dark → I1"] if DARK_START else []) + [f"I{i} → I{i + 1}" for i in range(1, 5)]
+    tf = np.logspace(np.log10(DELAYS[0]) - 0.3, np.log10(DELAYS[-1]) + 0.3, 500)
+    Af, Ad = activated(tf), activated(DELAYS)
+    names = KIN_STATES
+    labels = ["dark" if n == "dark*" else f"{n} · {PDB[n]}" for n in names]
+
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw=dict(width_ratios=[1.45, 1]))
+    ax = axes[0]
+    for i, n in enumerate(names):
+        ax.plot(tf, Af[i], color=fs.COLOR[n], lw=2.2)
+        ax.plot(DELAYS, Ad[i], "o", color=fs.COLOR[n], ms=4, mec="white", mew=0.6, zorder=3)
+    fs.peak_labels(ax, tf, Af, names, labels)
+    # deposited structure delays as ticks on the top edge
+    for n, td in STRUCT_DELAY.items():
+        ax.plot([td], [1.13], marker="v", color=fs.COLOR[n], ms=6, clip_on=False)
+    ax.text(tf[0], 1.13, "deposited delay ", fontsize=7.5, color=fs.INK2, va="center", ha="left")
+    ax.set_xscale("log")
+    fs.time_axis(ax)
+    ax.set_xlim(tf[0], tf[-1])
+    ax.set_ylim(0, 1.18)
+    ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+    ax.set_xlabel("delay", fontsize=9, color=fs.INK2)
+    ax.set_ylabel("fraction of activated molecules", fontsize=9, color=fs.INK2)
+    fs.title(ax, "Kinetic model used as ground truth",
+             "lifetimes: " + ",  ".join(f"{s} {fs.fmt_time(tau)}" for s, tau in zip(steps, taus)))
+    fs.clean(ax)
+
     ax = axes[1]
-    bottom = np.zeros(len(DELAYS))
     x = np.arange(len(DELAYS))
-    full = {"dark": "#8a8a85", **{k: v for k, v in cols.items() if k != "dark*"}}
+    bottom = np.zeros(len(DELAYS))
     for i, s in enumerate(STATES):
-        ax.bar(x, P[i], bottom=bottom, color=full[s], width=0.85, label=f"{s} ({PDB[s]})",
-               edgecolor="white", linewidth=0.4)
+        ax.bar(x, P[i], bottom=bottom, color=fs.COLOR[s], width=0.86, edgecolor="white", linewidth=0.5,
+               label=f"{s} · {PDB[s]}")
         bottom += P[i]
-    ax.set_xticks(x[::3], [fmt_t(t) for t in DELAYS][::3], fontsize=8)
+    ax.set_xticks(x[::3], [fs.fmt_time(t, 2) for t in DELAYS][::3], fontsize=7.5, rotation=0)
+    ax.set_xlim(-0.7, len(x) - 0.3)
     ax.set_ylim(0, 1)
-    ax.set_xlabel(f"simulated delay ({len(DELAYS)} ensembles, 3 per decade)", fontsize=9)
-    ax.set_ylabel("occupancy in ensemble model", fontsize=9)
-    ax.set_title(f"Ensemble occupancies, activation f = {F_ACT}", fontsize=10, loc="left")
-    ax.legend(fontsize=7.5, frameon=False, loc="upper left", bbox_to_anchor=(1.0, 1.0))
-    for a in axes:
-        a.spines[["top", "right"]].set_visible(False)
-        a.tick_params(labelsize=8)
+    ax.set_ylabel("occupancy in ensemble model", fontsize=9, color=fs.INK2)
+    ax.set_xlabel(f"simulated delay ({len(DELAYS)} ensembles, 3 per decade)", fontsize=9, color=fs.INK2)
+    dark_note = ("all molecules start dark" if DARK_START else f"dark fixed at {1 - F_ACT:.0%}")
+    fs.title(ax, "Occupancies in each ensemble", f"activation {F_ACT:.0%}; {dark_note}")
+    ax.legend(fontsize=8, frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1.0))
+    fs.clean(ax)
+    ax.grid(False)
     fig.tight_layout()
-    fig.savefig(os.path.join(OUT, "populations.png"), dpi=130)
+    fig.savefig(os.path.join(OUT, "populations.png"), dpi=150)
     print("OUT:", OUT)
-    print("lifetimes (s):", [f"{x:.3g}" for x in taus])

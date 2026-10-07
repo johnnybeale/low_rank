@@ -68,3 +68,46 @@ Results (cofactor mask; no measurement errors in any run):
 The repository holds the scripts, the models (`pdb/`, `states/`, `states_clean/`), the figures, `analysis_*.json`, `populations.csv` and `difference_maps/index.csv` (R_iso / CC_iso) for every run. It also holds the Xtrapol8 light-minus-dark `*_fofo.mtz` files for the final run.
 
 Simulated MTZ files, ensembles, `sf.npz`, Xtrapol8 run folders and CCP4 maps (about 14 GB) are not tracked. Rerun the pipeline above to regenerate them.
+
+## Sweeps: number of delays, activation, resolution (`sweep.py`)
+
+The baseline is the cleaned models starting from dark, 28 log-spaced delays from 100 ps to 100 ms, 30% activation, 1.5 Å and the cofactor mask. Each sweep varies one parameter. Every point is scored the same way:
+
+- **Worst lifetime error and worst population error.**
+- **Difference-map CC with the true Δρ,** and the best CC possible from the same Fo−Fo data (the "Fo−Fo limit").
+- **Extrapolated-map CC,** against the dark-map baseline.
+- **Descriptors:** R_iso and the nonlinearity σ₆/σ₅.
+
+Data are computed as F(t) = Σ pᵢ Fᵢ, which equals the ensemble Fcalc; no ensembles or MTZ files are written.
+
+```
+../.venv/bin/python sweep.py delays activation resolution                       # perfect data
+../.venv/bin/python sweep.py delays_noisy activation_noisy resolution_noisy --seeds 10   # with errors
+../.venv/bin/python plot_sweeps.py; ../.venv/bin/python plot_noisy_sweeps.py
+```
+
+Results are in `sweeps/`: `scorecard.csv`, `scorecard.png` (perfect data), `scorecard_noisy.png` and `scorecard_noisy_summary.csv` (10 replicates, median, quartiles and range), and one `<sweep>.json` per sweep.
+
+## Measurement errors (`error_model.py`)
+
+The error form is calibrated on the measured 9S06 intensities (2.05 Å):
+
+- **Error model:** per resolution shell, σ(I)² = a + g·I + (ε·I)², the background, counting and multiplicative terms.
+- **Scale:** between the measured intensities and our Fcalc.
+- **Anisotropy:** relative B of +10 Å² along b* and −10 Å² along c*.
+
+The calibration reproduces 9S06's ⟨I/σ⟩ in every shell, and the error ratio between weak and strong reflections.
+
+**CarH crystals at resolution d use PDB medians** from `formatted_pdb_table.xlsx`:
+
+- **Signal:** every atom's B is shifted so the model's mean B equals the PDB median at d (`pdb_resolution_vs_B.csv`, about 6.0·d^2.2).
+- **Errors:** scaled so that the overall and outer-shell ⟨I/σ⟩ equal the PDB medians at d (`pdb_resolution_vs_isigi.csv`). The outer shell takes priority. At high resolution the background is also allowed to rise with resolution.
+
+**Each simulated time series** has one dark dataset, whose noise is shared by every light-minus-dark difference, and independent noise for each delay. Noise is added to the intensities, which are converted to amplitudes with French–Wilson.
+
+- **Validation:** `error_model.png`.
+- **Resolution vs B across the PDB:** `pdb_resolution_vs_B.png`.
+
+**Known limitations:**
+- At 2.4–2.9 Å, the simulated data have about half the real fraction of negative intensities.
+- The error bar (spread) from `resolve.py` is not yet reliable under noise. The search finds only one feasible solution for 6 states, so the spread is 0.
