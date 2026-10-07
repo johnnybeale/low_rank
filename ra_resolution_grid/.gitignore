@@ -1,0 +1,7 @@
+.venv/  # not used on ra (crmx-proc)
+__pycache__/
+logs/*
+!logs/.gitkeep
+*.tmp
+# created by populations.py on import
+pdb_modelling/f*_*/

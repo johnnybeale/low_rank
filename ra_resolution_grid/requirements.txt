@@ -1,0 +1,6 @@
+# tested with Python 3.14, numpy 2.5.3, scipy 1.18.1, scikit-learn 1.9.1, gemmi 0.7.5, matplotlib 3.11.2
+numpy>=2.0
+scipy>=1.13
+scikit-learn>=1.5
+gemmi==0.7.5
+matplotlib>=3.8
