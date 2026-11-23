@@ -13,13 +13,18 @@ structure factors put on Xtrapol8's scale (median F_obs_ref / |F_dark|), so
 FoFo and dark share a scale and extrapolated maps are dark + FoFo / occupancy.
 Same 0.5 A grid and 6 A cofactor mask as the other TtCarH analyses.
 
+Xtrapol8 rejects FoFo outliers separately at each delay (FOFOWT = 0). The analysis runs
+on the FoFo as written ("as_is") and on one common reflection set that drops every
+reflection rejected at any delay ("common_set", the main result).
+
 The method is run with
   xtrapol8   alpha = median Xtrapol8 occupancy over delays >= 10 ns (after I1 formation)
   minimal    alpha = smallest value giving non-negative absolute maps (the earlier default)
   true       alpha = 0.3 (the true activation fraction), for reference
 and scored against the truth (lifetimes, populations, difference- and extrapolated-map CC).
 
-Run:  python analyse.py   -> results/occupancy_per_delay.csv, results/summary.json, results/fofo_alpha.png
+Run:  python analyse.py   (X8_DIR / OUT_DIR override the input and output folders)
+        -> results/occupancy_per_delay.csv, results/summary.json, results/fofo_alpha.png
 """
 import csv
 import glob
@@ -42,8 +47,8 @@ import populations as pop  # noqa: E402
 import resolve as rs  # noqa: E402
 
 F_TRUE = 0.3
-X8 = os.path.join(HERE, "x8")
-OUT = os.path.join(HERE, "results")
+X8 = os.environ.get("X8_DIR", os.path.join(HERE, "x8"))
+OUT = os.environ.get("OUT_DIR", os.path.join(HERE, "results"))
 STEPS = ["dark→I1", "I1→I2", "I2→I3", "I3→I4", "I4→I5"]
 
 
@@ -75,7 +80,12 @@ def main():
     m = an.make_masks(size, cell)["cofactor"]
 
     # --- Xtrapol8 outputs per delay
-    rows, X = [], []
+    # Xtrapol8 rejects FoFo outliers separately for each delay (correction factor c = 0,
+    # so FOFOWT = 0 with an undefined phase). A reflection that is present at some delays
+    # and zero at others is not linear in the populations and biases the lifetimes
+    # (I3->I4 +12 % here). Fix: one common reflection set, dropping every reflection
+    # rejected at any delay. Both versions are analysed.
+    rows, coefs = [], []
     Pkin = pop.activated(t)
     for j, nm in enumerate(names):
         run = os.path.join(X8, nm)
@@ -84,10 +94,20 @@ def main():
                     **parse_log(os.path.join(run, "run.log")))
         fofo = [p for p in glob.glob(os.path.join(run, "x8out", "*FoFo*.mtz")) if "occupancy" not in p]
         mtz = gemmi.read_mtz_file(fofo[0])
-        g = mtz.transform_f_phi_to_map("FOFOWT", "PHIFOFOWT", exact_size=size)
-        X.append(np.array(g, copy=True)[m])
+        h = np.array(mtz.make_miller_array(), dtype=int)
+        amp = np.array(mtz.column_with_label("FOFOWT").array, float)
+        phi = np.radians(np.array(mtz.column_with_label("PHIFOFOWT").array, float))
+        coefs.append({tuple(k): a * np.exp(1j * p) for k, a, p in zip(h, amp, phi)})
+        info["n_rejected"] = int(np.sum(amp == 0))
         rows.append(info)
-    X = np.array(X).T                                                     # (voxels, delays)
+    common = sorted(set.intersection(*[set(c) for c in coefs]))
+    rejected_any = np.array([any(c[k] == 0 for c in coefs) for k in common])
+    h_common = np.array(common, dtype=int)
+    sets = {}
+    for label, keep in (("as_is", np.ones(len(common), bool)), ("common_set", ~rejected_any)):
+        sets[label] = np.array([an.to_map(h_common[keep], np.array([c[k] for k in common])[keep],
+                                          cell, sg, size)[m] for c in coefs]).T   # (voxels, delays)
+    n_drop = int(rejected_any.sum())
 
     # --- dark map on Xtrapol8's scale
     sc = gemmi.read_mtz_file(os.path.join(X8, names[-1], "x8out", "fromscaleit.mtz"))
@@ -111,30 +131,36 @@ def main():
 
     results = dict(k_xtrapol8_scale=k_x8, alpha_xtrapol8=alpha_x8, f_true=F_TRUE,
                    occ_max_late_range=[float(np.nanmin(occ[late])), float(np.nanmax(occ[late]))])
-    A_or = X @ np.linalg.pinv(Pkin)
-    oracle = [cc(A_or[:, i], A_true[:, i - 1]) for i in inter]
-    for label, alpha in (("xtrapol8", alpha_x8), ("minimal", None), ("true", F_TRUE)):
-        r = rs.resolve(X, t, n=6, p0=np.eye(6)[0], g=g_dark, g_floor=1.2 * g_dark.min(),
-                       n_random=12, max_rows=8000, alpha_fixed=alpha)
-        perm, _, _ = lr.match(A_true.T, r["A"].T)
-        rest = [jj for jj in range(6) if jj not in list(perm)]
-        P_found = np.vstack([r["P"][rest], r["P"][perm]])
-        tau = np.array(sorted(1 / r["rates"]))
-        a_used = max(r["alpha"], 1e-9)
-        ext = [cc(g_dark + r["A"][:, perm[i]] / a_used, rho[i + 1]) for i in range(5)]
-        results[label] = dict(
-            alpha=float(r["alpha"]), lifetimes=tau.tolist(),
-            lifetime_err_pct=(100 * (tau - tau_true) / tau_true).tolist(),
-            worst_lifetime_err_pct=float(100 * (10 ** np.max(np.abs(np.log10(tau / tau_true))) - 1)),
-            pop_err=float(np.abs(P_found - Pkin).max()),
-            dmap_cc=[cc(r["A"][:, perm[i]], A_true[:, i]) for i in range(5)],
-            ext_cc=ext, spread=float(r["spread"]), lof=float(r["lof"]),
-            P_found=P_found.tolist())
-        print(f"{label:9s} alpha {r['alpha']:.3f} | lifetimes "
-              + ", ".join(f"{s} {e:+.1f}%" for s, e in zip(STEPS, results[label]['lifetime_err_pct']))
-              + f" | pop err {results[label]['pop_err']:.3f} | dmap CC {min(results[label]['dmap_cc']):.3f}"
-              f" | ext CC {min(ext):.3f}", flush=True)
-    results["oracle_dmap_cc"] = oracle
+    results["n_reflections_common"] = len(common)
+    results["n_dropped_rejected_any_delay"] = n_drop
+    print(f"{len(common)} reflections in every delay; {n_drop} rejected by Xtrapol8 at some delay "
+          f"({100 * n_drop / len(common):.1f} %), dropped from all delays in the common set", flush=True)
+    for set_label, X in (("as_is", sets["as_is"]), ("common_set", sets["common_set"])):
+        tgt = results if set_label == "common_set" else results.setdefault("as_is", {})
+        print(f"-- FoFo {set_label}", flush=True)
+        A_or = X @ np.linalg.pinv(Pkin)
+        tgt["oracle_dmap_cc"] = [cc(A_or[:, i], A_true[:, i - 1]) for i in inter]
+        for label, alpha in (("xtrapol8", alpha_x8), ("minimal", None), ("true", F_TRUE)):
+            r = rs.resolve(X, t, n=6, p0=np.eye(6)[0], g=g_dark, g_floor=1.2 * g_dark.min(),
+                           n_random=12, max_rows=8000, alpha_fixed=alpha)
+            perm, _, _ = lr.match(A_true.T, r["A"].T)
+            rest = [jj for jj in range(6) if jj not in list(perm)]
+            P_found = np.vstack([r["P"][rest], r["P"][perm]])
+            tau = np.array(sorted(1 / r["rates"]))
+            a_used = max(r["alpha"], 1e-9)
+            ext = [cc(g_dark + r["A"][:, perm[i]] / a_used, rho[i + 1]) for i in range(5)]
+            tgt[label] = dict(
+                alpha=float(r["alpha"]), lifetimes=tau.tolist(),
+                lifetime_err_pct=(100 * (tau - tau_true) / tau_true).tolist(),
+                worst_lifetime_err_pct=float(100 * (10 ** np.max(np.abs(np.log10(tau / tau_true))) - 1)),
+                pop_err=float(np.abs(P_found - Pkin).max()),
+                dmap_cc=[cc(r["A"][:, perm[i]], A_true[:, i]) for i in range(5)],
+                ext_cc=ext, spread=float(r["spread"]), lof=float(r["lof"]),
+                P_found=P_found.tolist())
+            print(f"{label:9s} alpha {r['alpha']:.3f} | lifetimes "
+                  + ", ".join(f"{s} {e:+.1f}%" for s, e in zip(STEPS, tgt[label]['lifetime_err_pct']))
+                  + f" | pop err {tgt[label]['pop_err']:.3f} | dmap CC {min(tgt[label]['dmap_cc']):.3f}"
+                  f" | ext CC {min(ext):.3f}", flush=True)
     results["dark_cc"] = [cc(rho[0], rho[i]) for i in inter]
     results["tau_true"] = tau_true.tolist()
 
@@ -179,14 +205,19 @@ def figure(rows, res, t, Pkin):
     fs.title(ax, "(b) Populations, α from Xtrapol8", "lines: truth · dots: recovered")
     ax = axes[2]
     x = np.arange(5)
+    ax.bar(x - 0.3, res["as_is"]["xtrapol8"]["lifetime_err_pct"], width=0.19, color="#d8d8d4",
+           label="FoFo as Xtrapol8 writes it (per-delay outlier rejection)")
     for k, (lab, col) in enumerate((("xtrapol8", "#2a78d6"), ("minimal", "#eb6834"), ("true", "#8a8a85"))):
-        ax.bar(x + (k - 1) * 0.26, res[lab]["lifetime_err_pct"], width=0.25, color=col,
-               label=f"α {lab} ({res[lab]['alpha']:.2f})")
+        ax.bar(x - 0.1 + k * 0.2, res[lab]["lifetime_err_pct"], width=0.19, color=col,
+               label=f"common reflection set, α {lab} ({res[lab]['alpha']:.2f})")
     ax.axhline(0, color="#9a9a95", lw=0.8)
+    lo, hi = ax.get_ylim()
+    ax.set_ylim(lo, hi + 0.7 * (hi - lo))       # room for the legend above the bars
     ax.set_xticks(x, STEPS, fontsize=8)
     ax.set_ylabel("lifetime error (%)", fontsize=9, color=fs.INK2)
-    fs.title(ax, "(c) Lifetimes by choice of α", "error-free data; Xtrapol8 FoFo input")
-    ax.legend(fontsize=8, frameon=False)
+    fs.title(ax, "(c) Lifetimes by choice of α", "error-free data; Xtrapol8 FoFo input; "
+             f"{res['n_dropped_rejected_any_delay']} reflections rejected at some delay dropped")
+    ax.legend(fontsize=7.5, frameon=False, loc="upper left")
     for a in axes:
         fs.clean(a)
     fig.suptitle("TtCarH, error-free, 30 % activation, 28 delays, 1.5 Å: method on Xtrapol8 FoFo with Xtrapol8 occupancy",

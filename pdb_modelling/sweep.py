@@ -79,18 +79,24 @@ def state_sf(dmin):
     return _cache[dmin]
 
 
-def run_point(params, seed=0):
-    """params: n_delays, f, dmin, and noise (bool, default False).
-    noise=True: PDB-median crystal at dmin (error_model.setup_resolution: B shifted
-    to the PDB median, sigma(I) scaled to PDB-median <I/sigma>); the dark dataset is
-    measured once (one noise draw, shared by every difference), each delay
-    independently; amplitudes by French-Wilson.  Truth maps use the same
-    B-shifted structure factors."""
+def simulate_data(params, seed=0):
+    """Structure factors, kinetics and (optionally noisy) measurements for one experiment.
+    params: n_delays, f, dmin, noise = False | True (parametric 9S06 model, PDB-median
+    crystal) | "donor" (measured errors of a real PDB dataset at dmin, error_model.DonorErrors;
+    replicate `seed` uses donor seed % 3). The dark is measured once and its noise is shared
+    by every difference; each delay is measured independently; amplitudes by French-Wilson.
+    Returns a dict; measured arrays (F_obs, I_obs, sigma) only when noisy."""
     n_delays, f, dmin = params["n_delays"], params["f"], params["dmin"]
     noise = params.get("noise", False)
     hkl, Fs, cell, sg = state_sf(dmin)
+    s2 = em.inv_d2(cell, hkl)
     extra = {}
-    if noise:
+    if noise == "donor":
+        donor = em.donors_for(dmin)[seed % 3]
+        dB = em.pdb_median_B(dmin) - em.model_mean_B()
+        Fs = Fs * em.donor_scale(hkl, cell, dB)[None, :]
+        extra.update(B_mean=em.pdb_median_B(dmin), donor=donor)
+    elif noise:
         cal = em.load_cal()
         su = em.setup_resolution(Fs[0], hkl, cell, dmin, cal)
         Fs = Fs * su["scale"][None, :]
@@ -101,16 +107,37 @@ def run_point(params, seed=0):
     Pall = np.vstack([(1 - f) + f * Pkin[0], f * Pkin[1:]])  # occupancies of all molecules
     Ft = Pall.T @ Fs                                          # (T, nrefl), exact
     Fd = Fs[0]
-    ph = np.exp(1j * np.angle(Fd))                            # phases from the dark model
-    dF_true = np.abs(Ft) - np.abs(Fd)
+    D = dict(hkl=hkl, Fs=Fs, cell=cell, sg=sg, s2=s2, t=t, Pkin=Pkin, Ft=Ft, Fd=Fd, noise=bool(noise), extra=extra)
     if noise:
         rng = np.random.default_rng(1000 + seed)
         centric = em.centric_flags(hkl, sg)
-        Fd_obs = em.observe(Fd, hkl, cell, sg, rng, cal, centric, su["sig_scale"])[0]
-        Ft_obs = np.array([em.observe(F, hkl, cell, sg, rng, cal, centric, su["sig_scale"])[0] for F in Ft])
-        dF = Ft_obs - Fd_obs[None, :]
+        if noise == "donor":
+            errs = em.DonorErrors(np.abs(Fd) ** 2, s2, em.load_donor(donor), rng)
+            obs = lambda F: em.observe_donor(F, errs, rng, s2, centric)
+        else:
+            obs = lambda F: em.observe(F, hkl, cell, sg, rng, cal, centric, su["sig_scale"])
+        od = obs(Fd)
+        ot = [obs(F) for F in Ft]
+        D.update(Fd_obs=od[0], Id_obs=od[3], sigI_d=od[4], sigF_d=od[1],
+                 Ft_obs=np.array([o[0] for o in ot]), It_obs=np.array([o[3] for o in ot]),
+                 sigI_t=np.array([o[4] for o in ot]), sigF_t=np.array([o[1] for o in ot]))
+    return D
+
+
+def run_point(params, seed=0):
+    """One simulated experiment (simulate_data) analysed as Fo-Fo maps, and its scorecard.
+    params: n_delays, f, dmin, noise (False | True | "donor", see simulate_data).
+    Truth maps use the same B-shifted structure factors as the data."""
+    n_delays, f, dmin = params["n_delays"], params["f"], params["dmin"]
+    D = simulate_data(params, seed)
+    hkl, Fs, cell, sg, t, Pkin, Ft, Fd = (D[k] for k in ("hkl", "Fs", "cell", "sg", "t", "Pkin", "Ft", "Fd"))
+    extra = D["extra"]
+    ph = np.exp(1j * np.angle(Fd))                            # phases from the dark model
+    dF_true = np.abs(Ft) - np.abs(Fd)
+    if D["noise"]:
+        dF = D["Ft_obs"] - D["Fd_obs"][None, :]
         extra["snr_dF"] = float(np.linalg.norm(dF_true) / np.linalg.norm(dF - dF_true))
-        extra["r_iso_obs_max"] = float(np.max(np.sum(np.abs(dF), 1) / np.sum(Fd_obs)))
+        extra["r_iso_obs_max"] = float(np.max(np.sum(np.abs(dF), 1) / np.sum(D["Fd_obs"])))
     else:
         dF = dF_true
     spacing = dmin / 3
@@ -173,7 +200,7 @@ def _job(args):
     return out
 
 
-COLS = ["sweep", "seed", "n_delays", "f", "dmin", "noise", "snr_dF", "r_iso_obs_max", "lof", "spread", "rank_gd",
+COLS = ["sweep", "seed", "n_delays", "f", "dmin", "noise", "donor", "snr_dF", "r_iso_obs_max", "lof", "spread", "rank_gd",
         "B_mean", "life_err_pct", "life_worst_step", "pop_err", "dmap_cc",
         "dmap_cc_state", "oracle_cc", "efficiency", "ext_cc", "dark_cc", "alpha_over_f", "r_iso_max",
         "nonlin", "n_reflections", "voxels"]

@@ -412,5 +412,108 @@ def main():
               f"neg real {r['neg']:.1%} sim {s_['neg']:.1%}")
 
 
+# --------------------------------------------------------------------------
+# donor errors: measured sigma(I) of real PDB datasets at the target resolution
+# --------------------------------------------------------------------------
+# Barends-style "matched" errors, but transferred in Wilson-normalised form:
+# for a donor dataset (real deposited I, sigma(I) at resolution d), each
+# reflection is described by its relative resolution x = s^2 / s^2_max, its
+# normalised intensity E^2 = I / <I>_shell and its normalised error
+# sigma / <I>_shell. A simulated reflection takes the normalised error of a
+# donor reflection in the same relative-resolution shell and at the same
+# intensity rank within the shell (a random pick among the nearest ranks),
+# rescaled by the simulated shell mean. The donor's <I/sigma> per shell, its
+# error-vs-intensity shape and its resolution cut-off carry over; no
+# parametric error terms. Donors: sf_data/donors/donors.json (3 per target
+# resolution, chosen from formatted_pdb_table: X-ray, 2,500-15,000 protein
+# atoms, <I/sigma> overall and outer shell and mean B near the PDB medians,
+# deposited intensities with >= 2 % negative, deposited <I/sigma> within
+# 25 % of the header value).
+DONOR_DIR = os.path.join(HERE, "sf_data", "donors")
+DONOR_SHELLS = 20
+DONOR_WINDOW = 12          # random pick among the 2 x 12 donor reflections nearest in rank
+_donor_cache = {}
+
+
+def donors_for(d):
+    """PDB ids of the donors for target resolution d (nearest tabulated resolution)."""
+    j = json.load(open(os.path.join(DONOR_DIR, "donors.json")))
+    key = min(j, key=lambda k: abs(float(k) - d))
+    return [x["pdb"] for x in j[key]]
+
+
+def load_donor(pdb_id):
+    """Normalised donor statistics, per relative-resolution shell: sorted E^2 and the
+    sigma/<I> of the same reflections, plus summary numbers for validation."""
+    if pdb_id in _donor_cache:
+        return _donor_cache[pdb_id]
+    rb = gemmi.as_refln_blocks(gemmi.cif.read(os.path.join(DONOR_DIR, f"{pdb_id}-sf.cif.gz")))[0]
+    I = np.array(rb.make_float_array("intensity_meas"))
+    sig = np.array(rb.make_float_array("intensity_sigma"))
+    d = np.array(rb.make_d_array())
+    ok = np.isfinite(I) & np.isfinite(sig) & (sig > 0) & np.isfinite(d)
+    I, sig, s2 = I[ok], sig[ok], 1 / d[ok] ** 2
+    x = s2 / s2.max()
+    edges = np.quantile(x, np.linspace(0, 1, DONOR_SHELLS + 1))
+    shells = []
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        m = (x >= lo) & (x <= hi)
+        mean = np.mean(I[m])
+        e2 = I[m] / mean
+        order = np.argsort(e2)
+        shells.append(dict(e2=e2[order], sn=(sig[m] / mean)[order], i_over_sig=float(np.mean(I[m] / sig[m])),
+                           neg=float(np.mean(I[m] < 0))))
+    top = x >= np.quantile(x, 0.95)
+    out = dict(pdb=pdb_id, d=float(d[ok].min()), edges=edges, shells=shells,
+               i_over_sig=float(np.mean(I / sig)), i_over_sig_outer=float(np.mean(I[top] / sig[top])),
+               frac_neg=float(np.mean(I < 0)))
+    _donor_cache[pdb_id] = out
+    return out
+
+
+class DonorErrors:
+    """sigma(I) for one simulated crystal from one donor. Built from the dark (noise-free)
+    intensities, so every dataset of the crystal shares the shell means and each reflection
+    keeps its donor pick (rank jitter fixed per reflection) -> consistent dark and light errors."""
+
+    def __init__(self, I_dark, s2, donor, rng):
+        self.donor = donor
+        x = s2 / s2.max()
+        e = donor["edges"].copy()
+        e[0], e[-1] = -np.inf, np.inf
+        self.shell = np.clip(np.searchsorted(e, x, side="right") - 1, 0, DONOR_SHELLS - 1)
+        self.mean = np.zeros(DONOR_SHELLS)
+        for k in range(DONOR_SHELLS):
+            self.mean[k] = np.mean(I_dark[self.shell == k])
+        self.jitter = rng.integers(-DONOR_WINDOW, DONOR_WINDOW + 1, len(I_dark))
+
+    def sigma(self, I):
+        sig = np.empty_like(I, dtype=float)
+        for k in range(DONOR_SHELLS):
+            m = self.shell == k
+            sh = self.donor["shells"][k]
+            n = len(sh["e2"])
+            # rank of each simulated reflection among the donor's E^2 (quantile matching)
+            q = np.searchsorted(sh["e2"], I[m] / self.mean[k])
+            j = np.clip(q + self.jitter[m], 0, n - 1)
+            sig[m] = sh["sn"][j] * self.mean[k]
+        return sig
+
+
+def donor_scale(hkl, cell, dB):
+    """Signal for donor errors: only the overall B shift to the PDB median (no 9S06 shell
+    scale or anisotropy; the donor's own intensity distribution per shell sets the errors)."""
+    return np.exp(-dB * inv_d2(cell, hkl) / 4)
+
+
+def observe_donor(F_scaled, errs, rng, s2, centric):
+    """One noisy measurement with donor errors. Returns F_obs, sigF_obs, I_true, I_obs, sigI."""
+    I = np.abs(F_scaled) ** 2
+    sig = errs.sigma(I)
+    I_obs = I + sig * rng.standard_normal(len(I))
+    F, sF = french_wilson(I_obs, sig, s2, centric)
+    return F, sF, I, I_obs, sig
+
+
 if __name__ == "__main__":
     main()
