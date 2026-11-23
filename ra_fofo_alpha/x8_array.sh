@@ -15,6 +15,7 @@ DATA=$(cd ../pdb_modelling/f0.30_clean_darkstart && pwd)
 PDB=$(cd ../pdb_modelling/states_clean && pwd)/dark.pdb
 OCC=${OCC:-"0.05,0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,0.60,0.70,0.80,0.90,1.00"}
 
+export MPLBACKEND=Agg                  # Xtrapol8 plots: no display on compute nodes
 module use MX
 module load phenix/1.21.1-5286 ccp4/8.0 Xtrapol8/1.2.9
 FEXTR=$XTRAPOL8_DIR/bin/Fextr.py
