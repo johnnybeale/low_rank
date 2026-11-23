@@ -1,0 +1,4 @@
+x8/
+results/
+logs/*
+!logs/.gitkeep

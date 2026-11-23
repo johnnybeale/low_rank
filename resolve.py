@@ -160,9 +160,12 @@ class KineticSpace:
         return float(np.sum(self.violations(theta, alpha) ** 2))
 
     def min_alpha(self, theta):
-        """Difference data: smallest alpha >= 0 that makes A + alpha g feasible."""
+        """Difference data: smallest alpha >= 0 that makes A + alpha g feasible
+        (or the fixed value, when alpha is given from outside, e.g. Xtrapol8)."""
         if self.g is None:
             return 0.0
+        if getattr(self, "alpha_fixed", None) is not None:
+            return float(self.alpha_fixed)
         s = self.unpack_c(theta)
         sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
         A, g = s["A"], self.g_c
@@ -261,7 +264,7 @@ def _align(ref_A, A, P, K):
 
 
 def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
-            alpha_slack=1.25, g_floor=0.0, max_rows=None):
+            alpha_slack=1.25, g_floor=0.0, max_rows=None, alpha_fixed=None):
     """Full pipeline.  Returns point estimate, feasible band and candidate table.
 
     g: ground-state spectrum for difference data (dX = (A - alpha g) P).  alpha is
@@ -269,6 +272,10 @@ def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
     model feasible, so solutions are restricted to alpha <= alpha_slack x the
     smallest feasible alpha -- i.e. the excitation fraction is assumed known to
     within that factor.  Use alpha_slack=np.inf to drop the assumption.
+
+    alpha_fixed: use this alpha instead of the minimal one (alpha_slack is then
+    ignored).  For Fo-Fo maps alpha is the occupancy of the triggered state, so
+    an occupancy estimate from elsewhere (Xtrapol8) can be imposed here.
 
     g_floor: lower bound for the absolute signal instead of 0 (e.g. the most
     negative value a Fourier-truncated density map can legitimately take); the
@@ -281,7 +288,15 @@ def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
         p0 = np.eye(n)[0]  # photo-triggered default: only state 1 at t = 0
     ks = KineticSpace(X, t, n, p0=p0, g=g, sigma=sigma, seed=seed, max_rows=max_rows)
     cands = screen_candidates(ks)
-    if g is not None:
+    if g is not None and alpha_fixed is not None:
+        # alpha given (e.g. 1/extrapolation factor from Xtrapol8's occupancy estimate)
+        ks.alpha_fixed = float(alpha_fixed)
+        ks.alpha_max = float(alpha_fixed) * (1 + 1e-6)
+        for c in cands:
+            c["alpha"] = float(alpha_fixed)
+            c["infeas"] = ks.infeasibility(c["theta"], c["alpha"])
+        cands.sort(key=lambda c: c["infeas"])
+    elif g is not None:
         ok = [c for c in cands if c["infeas"] < FEAS_TOL]
         a_min = min((c["alpha"] for c in ok), default=min(c["alpha"] for c in cands))
         ks.alpha_max = max(a_min, 1e-9) * alpha_slack
