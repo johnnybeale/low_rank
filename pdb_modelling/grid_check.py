@@ -16,7 +16,8 @@ data quality: Riso light vs dark (signal), Riso dark vs dark (noise only), total
 Run:  python grid_check.py --list                  points (array index -> parameters)
       python grid_check.py --job N                 one point, all its seeds (SLURM array)
       python grid_check.py --job N --seeds 0       quick test
-Output: $GRID_OUT/<point>/<seed>.json (default grid_check/), resumable.
+Output: $GRID_OUT/<point>/<seed>.json (default grid_check/), resumable: a rerun skips finished
+seeds and redoes only inputs that are missing or failed.
 """
 import argparse
 import json
@@ -74,7 +75,10 @@ def design():
 def run_seed(p, seed):
     import sweep
     path = os.path.join(OUT, key(p), f"{seed}.json")
-    if os.path.exists(path):
+    old = json.load(open(path)) if os.path.exists(path) else None
+    # done = every input present and ok; otherwise (re)run only the missing or failed inputs
+    todo = [lab for lab in INPUTS if old is None or old["inputs"].get(lab, {}).get("status") != "ok"]
+    if not todo:
         return
     t0 = time.time()
     noisy = seed >= 0
@@ -82,8 +86,9 @@ def run_seed(p, seed):
                                  noise_scale=p["k"]), max(seed, 0))
     res = dict(point=key(p), d=p["d"], f=p["f"], n_delays=p["n"], noise_scale=p["k"] if noisy else 0.0,
                seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=int(len(D["hkl"])),
-               quality=ic.data_quality(D), inputs={})
-    ic.analyse_inputs(D, p["d"], max(seed, 0), res, lambda lab: lab in INPUTS)
+               quality=ic.data_quality(D), inputs={k: v for k, v in (old or {}).get("inputs", {}).items()
+                                                   if k not in todo})
+    ic.analyse_inputs(D, p["d"], max(seed, 0), res, lambda lab: lab in todo)
     res["seconds"] = round(time.time() - t0, 1)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(res, open(path, "w"), indent=1)

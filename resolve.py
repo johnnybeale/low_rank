@@ -145,9 +145,9 @@ class KineticSpace:
         (spectra) or relative to the fastest rate (rate constants)."""
         try:
             s = self.unpack_c(theta, alpha)
+            sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
         except np.linalg.LinAlgError:
             return np.full(len(self.rows) * self.n + self.n * self.n + 2, 1e3)
-        sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
         vA = np.clip(-s["A_abs"] / sA[None, :] - 2.0, 0, None)  # allow 2 sigma of noise
         Koff = s["K"] - np.diag(np.diag(s["K"]))
         vK = np.clip(-Koff / self.kscale - 0.01, 0, None) * 10
@@ -199,10 +199,11 @@ def screen_candidates(ks: KineticSpace):
             th = ks.theta_of(M)
             if np.linalg.norm(ks.M(th) - M) > 1e-6 * np.linalg.norm(M):
                 continue  # violates the linear constraints (e.g. wrong p0)
+            a = ks.min_alpha(th)
+            infeas = ks.infeasibility(th, a)
         except np.linalg.LinAlgError:
-            continue
-        a = ks.min_alpha(th)
-        res.append(dict(name=name, theta=th, alpha=a, infeas=ks.infeasibility(th, a)))
+            continue  # (near-)degenerate candidate: singular M or P P^T
+        res.append(dict(name=name, theta=th, alpha=a, infeas=infeas))
     res.sort(key=lambda r: r["infeas"])
     return res
 
