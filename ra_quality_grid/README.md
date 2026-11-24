@@ -15,7 +15,7 @@ Runs `pdb_modelling/grid_check.py` as a SLURM array, one element per grid point 
 
 ```
 cd ra_quality_grid
-sbatch --array=0 submit.sh     # test: one 1.0 A point
+sbatch --array=0 submit.sh     # test: the heaviest point (1.0 A, 40 delays)
 sbatch submit.sh               # all 125 (finished seeds are skipped)
 python ../pdb_modelling/grid_check.py --list   # array index -> grid point
 ```

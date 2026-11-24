@@ -2,7 +2,7 @@
 # SLURM array: one element = one grid point of pdb_modelling/grid_check.py (10 noisy replicates,
 # plus an error-free reference for the occupancy and delay grids). 125 points.
 #   sbatch submit.sh                 (from this folder)
-#   sbatch --array=0 submit.sh       (test: one 1.0 A point, 5 % activation)
+#   sbatch --array=0 submit.sh       (test: the heaviest point, 1.0 A with 40 delays)
 # Resubmitting is safe: finished tasks are skipped.
 #SBATCH --job-name=carh_grid
 #SBATCH --array=0-124%60
