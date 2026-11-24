@@ -476,8 +476,9 @@ class DonorErrors:
     intensities, so every dataset of the crystal shares the shell means and each reflection
     keeps its donor pick (rank jitter fixed per reflection) -> consistent dark and light errors."""
 
-    def __init__(self, I_dark, s2, donor, rng):
+    def __init__(self, I_dark, s2, donor, rng, scale=1.0):
         self.donor = donor
+        self.scale = scale          # noise level: every sigma x scale (~ scale^2 fewer photons)
         x = s2 / s2.max()
         e = donor["edges"].copy()
         e[0], e[-1] = -np.inf, np.inf
@@ -497,7 +498,7 @@ class DonorErrors:
             q = np.searchsorted(sh["e2"], I[m] / self.mean[k])
             j = np.clip(q + self.jitter[m], 0, n - 1)
             sig[m] = sh["sn"][j] * self.mean[k]
-        return sig
+        return sig * self.scale
 
 
 def donor_scale(hkl, cell, dB):

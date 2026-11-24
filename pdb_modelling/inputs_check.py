@@ -51,12 +51,38 @@ INPUTS = ["FoFo maps", "amplitudes dF", "intensities dI", "dI / sigma", "FoFo ma
 
 
 def task(d, seed, only=None):
-    import analyse as an, lowrank as lr, populations as pop, resolve as rs, sweep
-    f = 0.3
+    import sweep
     noisy = seed >= 0
-    D = sweep.simulate_data(dict(n_delays=28, f=f, dmin=d, noise="donor" if noisy else False), max(seed, 0))
+    D = sweep.simulate_data(dict(n_delays=28, f=0.3, dmin=d, noise="donor" if noisy else False), max(seed, 0))
+    path = os.path.join(OUT, f"{d:.1f}_{seed}.json")
+    res = json.load(open(path)) if os.path.exists(path) else \
+        dict(d=d, seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=int(len(D["hkl"])), inputs={})
+    analyse_inputs(D, d, max(seed, 0), res, lambda lab: (only is None or lab in only) and lab not in res["inputs"])
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(res, open(path, "w"), indent=1)
+    return res
+
+
+def data_quality(D):
+    """Signal and noise of a simulated series: Riso light vs dark (error-free, at the delay of
+    largest change), Riso of two independent dark measurements (noise only), and the total
+    chi = sqrt(sum over delays and reflections of (dI / sigma(dI))^2)."""
+    Fd, Ft = np.abs(D["Fd"]), np.abs(D["Ft"])
+    ri = lambda a, b: np.sum(np.abs(a - b), -1) / np.sum(b, -1)
+    q = dict(riso_signal=float(ri(Ft, Fd).max()))
+    if D["noise"]:
+        q["riso_noise"] = float(ri(D["Fd_obs2"], D["Fd_obs"]))
+        q["riso_obs_max"] = float(ri(D["Ft_obs"], D["Fd_obs"]).max())
+        dI = Ft ** 2 - Fd ** 2
+        q["chi_total"] = float(np.sqrt(np.sum(dI ** 2 / (D["sigI_d"] ** 2 + D["sigI_t"] ** 2))))
+    return q
+
+
+def analyse_inputs(D, d, seed, res, want):
+    """Run resolve() on the inputs for which want(label) is true; results into res["inputs"]."""
+    import analyse as an, lowrank as lr, populations as pop, resolve as rs
     hkl, Fs, cell, sg, t, Pkin, Ft, Fd = (D[k] for k in ("hkl", "Fs", "cell", "sg", "t", "Pkin", "Ft", "Fd"))
-    if noisy:
+    if D["noise"]:
         Fd_o, Ft_o, Id_o, It_o = D["Fd_obs"], D["Ft_obs"], D["Id_obs"], D["It_obs"]
         sdI = np.sqrt(D["sigI_d"] ** 2 + np.mean(D["sigI_t"] ** 2, 0))       # per reflection
         sdF = np.sqrt(D["sigF_d"] ** 2 + np.mean(D["sigF_t"] ** 2, 0))
@@ -67,17 +93,13 @@ def task(d, seed, only=None):
         sdF = np.ones_like(Fd_o)
     tau_true = np.array(sorted([pop.TAU_FORM] + list(pop.LIFETIMES)))
     cc = lambda a, b: float(np.corrcoef(a, b)[0, 1])
-    path = os.path.join(OUT, f"{d:.1f}_{seed}.json")
-    res = json.load(open(path)) if os.path.exists(path) else \
-        dict(d=d, seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=int(len(hkl)), inputs={})
-    want = lambda lab: (only is None or lab in only) and lab not in res["inputs"]
 
     def score(label, X, g, A_true, floor):
         if not want(label):
             return
         try:
             r = rs.resolve(X, t, n=6, p0=np.eye(6)[0], g=g, g_floor=floor, n_random=0, max_rows=8000,
-                           seed=max(seed, 0))
+                           seed=seed)
         except Exception as e:  # noqa: BLE001
             res["inputs"][label] = dict(status="failed", error=repr(e))
             return
@@ -118,9 +140,6 @@ def task(d, seed, only=None):
     score("dI / sigma", ((It_o - Id_o) * w).T, np.clip(Id_o, 0, None) * w, ((Is[1:] - Is[0]) * w).T, 0.0)
     wF = 1 / sdF
     score("dF / sigma", (dF * wF).T, Fd_o * wF, ((Fa[1:] - Fa[0]) * wF).T, 0.0)
-    os.makedirs(OUT, exist_ok=True)
-    json.dump(res, open(path, "w"), indent=1)
-    return res
 
 
 def summarise():
