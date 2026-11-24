@@ -1,0 +1,403 @@
+\documentclass[]{interact}
+
+\usepackage{epstopdf}
+\usepackage[caption=false]{subfig}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\bibpunct[, ]{[}{]}{,}{n}{,}{,}
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
+
+\usepackage[acronym,
+		nonumberlist,
+		nogroupskip,
+		nopostdot]{glossaries}
+\newacronym{trmx}{trMX}{time-resolved macromolecular crystallography}%\gls{trmx}
+\newacronym{ta}{TA}{transient-absorption}%\gls{ta}
+\newacronym{xfel}{XFEL}{X-ray free electron laser}%\gls{ta}
+\newacronym{ckd}{CKD}{constrained kinetic decomposition}%\gls{ckd}
+\newacronym{pdb}{PDB}{protein data bank}%\gls{pdb}
+
+
+
+% Items still to be supplied or run. Remove this macro's uses before submission.
+\newcommand{\planned}[1]{\textcolor{red}{[#1]}}
+\newcommand{\Fo}{F_{\mathrm{o}}}
+\newcommand{\FoFo}{F$_{\mathrm{o}}${-}F$_{\mathrm{o}}$}
+\newcommand{\qFoFo}{$q$F$_{\mathrm{o}}${-}F$_{\mathrm{o}}$}
+\newcommand{\DA}{$\Delta{}\text{A}$}
+\newcommand{\carh}{\textit{Tt}CarH}
+% Structure factors, maps and intensities (bold = the set of all reflections)
+\newcommand{\Fref}{\ensuremath{\mathbf{F}_{\mathrm{ref}}}}    % reference (dark) state
+\newcommand{\Ftrig}{\ensuremath{\mathbf{F}_{\mathrm{trig}}}}  % measured triggered crystal (mixture)
+\newcommand{\FTS}{\ensuremath{\mathbf{F}_{\mathrm{TS}}}}      % triggered state
+\newcommand{\Fextr}{\ensuremath{\mathbf{F}_{\mathrm{extr}}}}  % extrapolated structure factors
+\newcommand{\Iref}{\ensuremath{I_{\mathrm{ref}}}}
+\newcommand{\Itrig}{\ensuremath{I_{\mathrm{trig}}}}
+\newcommand{\rhoref}{\ensuremath{\rho_{\mathrm{ref}}}}
+\newcommand{\rhofloor}{\ensuremath{\rho_{\mathrm{floor}}}}
+\newcommand{\nl}{\ensuremath{\nu}}   % noise level: every sigma multiplied by \nl
+
+\begin{document}
+
+
+
+\title{Resolving intermediates in time-resolved crystallography data: what theoretical kinetic can be recovered, and what an experiment must supply}
+
+\author{
+\name{J. Beale\textsuperscript{a} and T. Lane\textsuperscript{b}}
+\affil{\textsuperscript{a}Paul Scherrer Institut, Villigen, Switzerland \planned{check affiliation}; \textsuperscript{b}\planned{T. Lane: affiliation}}
+}
+
+\maketitle
+
+\begin{abstract}
+blah
+\end{abstract}
+
+\begin{keywords}
+Time-resolved crystallography; transient spectroscopy; singular value decomposition; difference electron density
+\end{keywords}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+
+Time-resolved experiments trigger reactions in an ensemble of molecules, usually with an optical pulse or by rapid mixing; and probe the ensemble after a series of different time delays \cite{Branden2021}. Each measurement will average over the ensemble, so it contains a mixture of signals from every state populated at the given delay. The scientific information of interest includes the states, their signals and the rates connecting them; however, none of these are measured directly.
+
+For reactions triggered by light, \gls{ta} spectroscopy is a gold-standard method for measuring time-resolved kinetics \cite{Berera2009,Ruckebusch2012}. \gls{ta} records the change in absorbance (\DA{}) across a spectrum from femtoseconds to milliseconds over hundreds of delays [Fig.~\ref{fig:ta-example}(\textit{a})]. \gls{ta} lifetimes and kinetic schemes [Fig.~\ref{fig:ta-example}(\textit{b})-(\textit{d})] are often used to plan and interpret structural experiments on the same system, including time-resolved crystallography \cite{RiosSantacruz2026}. \gls{ta} data are, therefore, close to the best case for kinetic analysis.
+
+However, the analysis is not automatic and the choice of scheme rests on the judgement of the experimenter. Fig.~\ref{fig:ta-example}(\textit{c}) and (\textit{d}) show the simulated data in \ref{fig:ta-example}(\textit{a}) fitted with two different schemes: purely sequential and partly reversible. Both schemes fit equally well, and the fit alone gives no way to choose between them. The experimenter must choose using knowledge of the system, such as chemical plausibility, the expected shapes of the spectra and the results of other experiments. Despite these limitations, \gls{ta} spectroscopy gives the number of kinetically distinct components, their lifetimes and the decay-associated spectra, with femtosecond time resolution and broad spectral coverage. Combined with judgement and further experiments, it has been central to understanding light-driven processes such as photosynthesis \cite{Berera2009}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/ta-example}
+    \caption{Standard global and target analysis of transient-absorption data. (\textit{a}) Simulated data using a scheme of A~$\rightleftarrows$~B~$\to$~C where $k_{\mathrm{AB}}=k_{\mathrm{BA}}=1$ and $k_{\mathrm{BC}}=0.05$~ps$^{-1}$. They include a ground-state band at 500~nm and 1 \% noise and are scaled to a maximum of $|\Delta A|$ of 1. (\textit{b}) Decay-associated spectra from the global fit. The lifetimes are 0.494 and 40.5~ps and the $\infty$ is the non-decaying component. (\textit{c}) Evolution-associated difference spectra from the usual sequential scheme, A~$\to$~B~$\to$~C (solid), with the true spectra (dashed). The spectrum of B is 90 \% wrong since an incorrect kinetic model has been assumed. (\textit{d}) The same data fitted with the true scheme where $k_{\mathrm{AB}}=k_{\mathrm{BA}}$. Lower strips show the root-mean-square residual over all delays at each wavelength as a percentage of the maximum $|\Delta \text{A}|$ with the noise level dotted. The residuals in (\textit{c}) and (\textit{d}) are identical because both schemes have the same two lifetimes so the quality of the fit cannot show which scheme is correct.
+    }
+    \label{fig:ta-example}
+\end{figure}
+
+Unlike \gls{ta} studies, \gls{trmx} experiments have, partly because of the time and sample they require, principally focused on a small number of delays chosen to capture particular intermediates \cite{Branden2021}. Each delay needs a complete diffraction dataset, often from thousands of crystals measured at an \gls{xfel} or synchrotron light source. A study, therefore, records a handful of delays, not the hundreds collected during a spectroscopic measurement and each map is interpreted as a snapshot of one state. Three further factors limit the extent to which the data can be analysed. The reaction is typically triggered in only a fraction of the molecules in the crystal ($\approx10-20$ \%), so the difference signals are small and noisy. This excited fraction of the crystal is also difficult to accurately determine, yet it must be estimated if the maps are to be extrapolated to full occupancy (ref). The kinetics in the crystal can differ from those in solution, so lifetimes from spectroscopy cannot simply be carried over. This combination of few delays and low signal mean that a kinetic analysis of the structural data is often not possible, and the assignment of each map to an intermediate rests on spectroscopy and on the judgement of the experimenter.
+
+The signal ($\mathbf{x}$) from $n$ states (including reference/dark) at delay $t$ cab be defined as:
+
+\begin{equation}
+\mathbf{x}(t)\,=\,\sum_{j=1}^{n}\mathbf{a}_j p_j(t),
+\label{eq:mixture}
+\end{equation}
+
+where $\mathbf{a}_j$ is the signal of the pure state $j$, and $p_j(t)$ its population. For $m$ channels (quantities measured, \textit{e.g.}, wavelengths) and $T$ time delays, a matrix ($X$) can be constructed where $X=AP$; $A$ being the signals of the states and $P$ their populations \cite{Henry1992,Schmidt2003,Eckart1936}. The populations of the $n$ states at delay $t$ form a vector $\mathbf{p}(t)$ and are the columns of $P$. Under first-order kinetics these vectors obey the rate equation
+
+\begin{equation}
+\frac{d\mathbf{p}}{dt}=K\mathbf{p},
+\end{equation}
+
+where $K$ is the $n\,\times\,n$ rate matrix. Its off-diagonal element $K_{ij}$ is the rate constant for the step from state $j$ to state $i$. If the eigenvalues $\lambda_\ell$ of $K$ are real and distinct, as they are for the schemes considered here, the populations are
+
+\begin{equation}
+\mathbf{p}(t)=\sum_{\ell=1}^{n} \boldsymbol{\psi}_\ell\,\langle\boldsymbol{\phi}_\ell,\mathbf{p}_0\rangle\, e^{\lambda_\ell t},
+\label{eq:PMB}
+\end{equation}
+
+where $\boldsymbol{\psi}_\ell$ and $\boldsymbol{\phi}_\ell$ are the right and left eigenvectors of $K$ and $\mathbf{p}_0$ the initial populations \cite{BerberanSantos1990}. Each term is a fixed vector multiplied by a single exponential. Placing the vectors $\boldsymbol{\psi}_\ell\langle\boldsymbol{\phi}_\ell,\mathbf{p}_0\rangle$ as the columns of an $n\times n$ matrix $M$, and the exponentials in a vector $\mathbf{e}(t)=(e^{\lambda_1 t},\dots,e^{\lambda_n t})^{\mathsf T}$, gives $\mathbf{p}(t)=M\mathbf{e}(t)$. With $\mathbf{e}(t)$ for each delay as the columns of an $n\times T$ matrix $E$, this becomes $P=ME$.
+
+The two factors separate what the data determine from what they do not. $E$ contains only the eigenvalues of $K$: one is zero, $\lambda_n=0$, for the populations that remain at long times, and the others are $\lambda_\ell=-r_\ell$, where $r_\ell$ are the observed decay rates, with lifetimes $\tau_\ell=1/r_\ell$. $M$ contains the eigenvectors of $K$ and the initial populations, and so depends on the kinetic scheme. Substituting into $X=AP$ gives $X=AME=DE$, where the columns of $D=AM$ are the decay-associated spectra [Figure~\ref{fig:ta-example}(\textit{b})] \cite{vanStokkum2004}. A global fit determines $E$ and $D$ from the data alone \cite{Golub1973}. Recovering the signals of the states, $A=DM^{-1}$, requires $M$ and, therefore, a kinetic scheme.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\label{sec:fofo}
+
+In a \gls{trmx} experiment only a fraction $b$ of the molecules in the crystal are triggered; the occupancy. The structure factors of the triggered crystal (\Ftrig{}) are, therefore, a mixture of those of the reference state (\Fref{}) and of the triggered state (\FTS{}),
+
+\begin{equation}
+\Ftrig = (1-b)\,\Fref + b\,\FTS.
+\end{equation}
+
+The triggered molecules within the triggered crystal are also not in a single state but are distributed over the $n$ states, with a population $p_j(t)$ that sum to one, so the triggered state ($j$) is itself a mixture, $\FTS(t)=\sum_j p_j(t)\,\mathbf{F}_j$, and
+
+\begin{equation}
+\Ftrig(t) = (1-b)\,\Fref + b\sum_{j=1}^{n} p_j(t)\,\mathbf{F}_j.
+\end{equation}
+
+Subtracting the reference, and using $\sum_j p_j(t)=1$, gives
+
+\begin{equation}
+\Delta\mathbf{F}(t)=\Ftrig(t)-\Fref = b\sum_{j=1}^{n} p_j(t)\,(\mathbf{F}_j-\Fref),
+\end{equation}
+
+and, because the Fourier transform is linear, the same holds for the difference density:
+
+\begin{equation}
+\Delta\rho(t) = b\sum_{j=1}^{n} p_j(t)\,\Delta\rho_j,\qquad \Delta\rho_j=\rho_j-\rhoref.
+\label{eq:diffmap}
+\end{equation}
+
+Each difference electron density map ($\Delta\rho{}$ or \FoFo{}) is, therefore, a population-weighted sum of the difference maps of the states, scaled by the occupancy ($b$). Eq.~\ref{eq:diffmap} has the same form as the mixture in Eq.~(\ref{eq:mixture}). The \FoFo{} measured at delay $t$ takes the place of the signal $\mathbf{x}(t)$, the difference map of state $j$ scaled by the occupancy takes the place of the state signal, $\mathbf{a}_j=b\,\Delta\rho_j$, and the populations are unchanged. A series of difference maps, therefore, has the same low rank as a series of absolute signals, and the analysis above applies to it unchanged. Since $b$ and $\Delta\rho_j$ appear only as their product, the difference data cannot distinguish a low occupancy with large structural changes from a higher occupancy with smaller ones. A kinetic analysis of difference data will only recover the lifetimes, the populations of states within $b$ and the shapes of the difference maps. It can never return $b$ itself.
+
+
+
+
+The recovered signals $\mathbf{a}_j$ are difference maps and are negative wherever atoms have moved away. The map of each state is obtained by extrapolation,
+
+\begin{equation}
+\rho_j=\rhoref+\alpha\,\mathbf{a}_j,\qquad \alpha=1/b,
+\label{eq:extrap}
+\end{equation}
+
+where $\alpha$ is the extrapolation factor. Electron density cannot be negative, so the extrapolated maps must not fall below the floor set by the reference map (Section~\ref{sec:ckd}). This constraint holds only if $\alpha$ is known, and the occupancy rarely is. Too large an $\alpha$ drives the density negative where atoms have left; too small an $\alpha$ leaves features of the reference state in the extrapolated maps without violating anything. The data therefore bound $\alpha$ only from above. The largest $\alpha$ for which every extrapolated map remains physical is taken, and solutions are restricted to $\alpha\geq\alpha_{\max}/1.25$, which assumes the occupancy is known to within that factor.
+
+In practice the phases of $\Ftrig$ are not measured, and difference maps are computed from amplitude differences with reference phases, $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ maps. For a small change, $\Delta|F|\approx\mathrm{Re}(\Delta F e^{-i\varphi_{\mathrm{ref}}})$, so that
+\begin{equation}
+\Delta|F|\,e^{i\varphi_{\mathrm{ref}}}\approx \tfrac12\Delta F+\tfrac12\Delta F^{*}e^{2i\varphi_{\mathrm{ref}}}.
+\label{eq:half}
+\end{equation}
+The first term is half the true difference density \cite{Henderson1971,Ursby1997}, and the second is a contribution that no analysis of the maps can remove. An $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ map therefore corresponds to $\mathbf{a}_j\approx\tfrac12 b\,\Delta\rho_j$, the extrapolation factor that makes the maps physical is $\alpha\approx 2/b$, and every recovered difference map has an error floor set by the second term, not by the noise.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Given rates from a global fit, every first-order model with those rates has the form $P=ME$, $A=DM^{-1}$, and reproduces the data identically. The data cannot select $M$. Four physical conditions constrain it (Table~\ref{tab:constraints}). Closure leaves $n(n-1)$ free parameters, and a known initial state reduces this to $(n-1)^2$. The two inequalities then cut this space down to a feasible set, which may or may not be a single point.
+
+\begin{table}
+\tbl{Constraints on the $n\times n$ matrix $M$. $\Lambda=\mathrm{diag}(\lambda_\ell)$ holds the eigenvalues from the global fit. For difference data, $\rhoref$ is the reference map or ground-state spectrum, $\alpha$ the extrapolation factor (equation~\ref{eq:extrap}) and $\rhofloor$ the floor of Section~\ref{sec:ckd}; for absolute data the condition is $\mathbf{a}_j\geq 0$.}
+{\begin{tabular}{ll} \toprule
+Constraint & Form \\ \midrule
+Populations sum to one & $\mathbf{1}^{\mathsf T}M=(0,\dots,0,1)$ \\
+Known initial state (optional) & $M\mathbf{1}=\mathbf{p}_0$ \\
+Valid rate matrix & off-diagonal elements of $M\Lambda M^{-1}$ are $\geq 0$ \\
+Physical extrapolated signal & $\rhoref+\alpha\,\mathbf{a}_j\geq\rhofloor$ for every state $j$ \\ \bottomrule
+\end{tabular}}
+\label{tab:constraints}
+\end{table}
+
+This paper attempts to fill this gap by asking two questions: how a kinetic analysis of \gls{trmx} data is best carried out, and what a \gls{trmx} experiment must deliver for he resultant data to support one. For the former, a single kinetic scheme is not assumed, hereafter called a \gls{ckd}. Since the data are mixtures of states, the data matrix has `low rank', and all sets of state signals and populations that fit the data equally well are related by an invertible matrix no larger than the number of states. The analysis searches this small matrix for every solution that is physically possible. Every rate constant must be zero or positive, and the absolute signal of each state must be physical. Difference signals are free to be negative, as they are wherever the dark state absorbs or an atom has moved away; only the absolute signals are constrained. For spectra, no absorbance may be negative. Electron density cannot be negative either, but a map computed from data of limited resolution and on a relative scale has negative regions, so no state map may be markedly more negative than the dark map. The same constraints apply to light-minus-dark spectra and to difference electron density maps. The result is not a single solution but the range of solutions so that an ambiguity like that of Figure~\ref{fig:ta-example} is not hidden.
+
+The second question is addressed by simulating \gls{trmx} data from the deposited structures of the \emph{Thermus thermophilus} photoreceptor CarH \cite{RiosSantacruz2026} with an assumed sequential scheme. Each simulated crystal has the median $B$ factor of \gls{pdb} entries at the chosen resolution and the measurement errors are taken from real deposited datasets at the same resolution. First, six ways of analysing the same noisy data are compared from \FoFo{} and extrapolated maps to amplitude and intensity differences weighted by their errors. From this, $q$-weighted \FoFo{} (\qFoFo{}) were found to be the most reliable. The \qFoFo{} data type and then probed by fraction of molecules activated ($5-100$ \%), the number of delays ($6-40$), the noise level and data resolution ($1.0-3.0$~\AA{}) to establish the detection limits of the recovered intermediates.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Methods}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Constrained kinetic decomposition}
+\label{sec:ckd}
+
+Rates and $D$ come from a global fit by variable projection \cite{Golub1973} with multiple starts. $M$ is parametrised on the null space of the two linear constraints, and the feasible set is explored by nonlinear least-squares minimisation of constraint violations from chain-ordering candidates and random starts. Signals may violate non-negativity by up to two standard deviations, and rates may be negative by up to 1\% of the slowest fitted rate. A solution counts as feasible if its summed squared violation is below 0.05. The method reports four things:
+
+\begin{itemize}
+\item \textbf{Point estimate:} the feasible solution with the largest $\alpha$ (smallest occupancy), then the fewest rate constants above 5\% of the slowest rate, which is the most parsimonious mechanism.
+\item \textbf{Spread:} the largest spectral distance from the point estimate to any other feasible solution found, in the same units as the error.
+\item \textbf{Rate ranges:} the range of each rate constant over those solutions.
+\item \textbf{Lack of fit (LOF):} the residual variance of the kinetic fit divided by that left after a rank-$n$ SVD. It is about 1 when a first-order model fits, and values above 1.02 are flagged.
+\end{itemize}
+
+For difference data the extrapolated signal of state $j$ is $\rhoref+\alpha\,\mathbf{a}_j$ (equation~\ref{eq:extrap}; Table~\ref{tab:constraints}). By default $\alpha$ is the largest value for which every state is feasible, within the factor of 1.25 of Section~\ref{sec:fofo}; it can instead be fixed to an external estimate, such as the reciprocal of the occupancy reported by Xtrapol8. For spectra and amplitudes the floor $\rhofloor$ is zero. For maps it is $1.2$ times the most negative value of the reference map within the mask, because a map computed from data of limited resolution without $F(000)$ has negative regions.
+
+The rates are fixed by the global fit before the constraints are applied. The constraints therefore determine the states and the mechanism, but they do not change the lifetimes. Spectral error is the relative $L_2$ error of each recovered spectrum after its best scaling, averaged over states.
+
+\subsection{Synthetic spectroscopy}
+
+Datasets have 301 wavelengths and 120 log-spaced delays, built from Gaussian bands with known $A$, $P$ and $K$, with 1\% noise unless stated. The 18 test cases (two seeds each) cover chain, parallel and four-state cycle models, higher noise, short time windows, reversible steps, dispersive kinetics, difference data, and overlapping bands with close rates. The comparison methods are NMF and standard target analysis, in which the chain ordering with the least negative spectra (or the parallel scheme, for the parallel case) is applied to the same rates.
+
+\subsection{Model crystal}
+
+The model crystal is a P1 cell (30 $\times$ 34 $\times$ 38~\AA, 400 atoms, $B=20$~\AA$^2$) with a 12-atom chromophore passing through three intermediates, I1~$\to$~I2~$\to$~I3, with rates 1.0 and 0.03. Data are $|F|$ to 2~\AA\ (10,145 reflections) with Poisson-like errors and a separately measured noisy dark dataset. Difference maps use dark phases within a 6~\AA\ mask. The delay study uses $b=0.2$ and log-spaced delays over 4.5 decades in four scenarios: (A) fixed data per delay; (B) fixed total beamtime, with per-delay noise growing as $\sqrt{N}$; (C) linear spacing; (D) eight random rate pairs, so that the grid is not tuned to the kinetics.
+
+\subsection{TtCarH structures and kinetic model}
+
+The structures are those of the cobalamin-binding domain of TtCarH \cite{RiosSantacruz2026}: dark (PDB 9S06) and five intermediates, assigned here to I1--I5 (9S08, 10~ns; 9S09, 300~ns; 9S0A, 100~$\mu$s; 9S0B, 3~ms; 9S0J, 10~ms). A fraction $b$ of the molecules is activated at $t=0$ and the rest stay dark. Activated molecules start in the dark structure and pass sequentially through I1--I5, with an I1 formation lifetime of 1~ns and later lifetimes set to the geometric means of adjacent deposited delays (54.8~ns, 5.48~$\mu$s, 548~$\mu$s, 5.48~ms). There is no return to dark within the time window. Delays are log-spaced from 100~ps to 100~ms and so span the kinetics. These kinetics are an assumption, not a reanalysis of that work; they are compared with the transient-absorption kinetics of TtCarH in Section~X. % TODO Part 0: source and lifetimes of the TA data used for the comparison
+
+Deposited intermediates differ from dark at almost every atom (median 0.3--0.45~\AA), probably in large part because of refinement noise. The simulations therefore use \emph{cleaned} models, which equal dark except for the cofactors and those residues within 8~\AA\ of them that move more than 0.75~\AA\ RMS in at least three of the four chains (15--17 residues per intermediate). Structure factors at each delay are population-weighted sums of the complex structure factors of the states, computed with GEMMI \cite{Wojdyr2022}. Maps use the dark phases on a grid of spacing $d/3$, within a 6~\AA\ mask around the cofactors.
+
+\subsection{Measurement errors}
+
+Measurement errors are taken from real crystals instead of a parametric error model. For each target resolution $d$ (1.0, 1.5, 2.0, 2.5 and 3.0~\AA), three \emph{donor} datasets were chosen from the PDB: X-ray structures with 2,500--15,000 protein atoms whose overall and outer-shell $\langle I/\sigma\rangle$ and mean $B$ factor are close to the PDB medians at $d$ (from about 83,000 X-ray entries). Donors were required to have deposited intensities, not amplitudes, with at least 2\% of them negative, so that weak reflections had not been truncated, and a deposited $\langle I/\sigma\rangle$ within 25\% of the value in the header. % TODO: list donors in SI (1.0: 2ABB, 5SY4, 2VHA; 1.5: 4OH7, 4UYP, 4V20; 2.0: 2W9X, 4Q7F, 3E8Z; 2.5: 3MO2, 3EYO, 4X4Y; 3.0: 5HIE, 4PUT, 1YVK)
+
+The errors are transferred in Wilson-normalised form. Each donor reflection is described by its relative resolution, $u=s^2/s^2_{\max}$ with $s=1/d$, by its normalised intensity $E^2=I/\langle I\rangle$ and by its normalised error $\sigma(I)/\langle I\rangle$, where $\langle I\rangle$ is the mean intensity in its shell of $u$ (20 shells). A simulated reflection takes the normalised error of a donor reflection in the same shell and at the same intensity rank within the shell, chosen at random among the 24 donor reflections nearest in rank, and this error is rescaled by the shell mean of the simulated data. The donor's $\langle I/\sigma\rangle$ in each shell, the dependence of its errors on intensity and its resolution limit therefore carry over, with no fitted error terms. The choice of donor reflection is made once, from the error-free dark intensities, and kept for every dataset of the series, so the dark and light data of one reflection have consistent errors.
+
+The simulated crystal at resolution $d$ is a \emph{PDB-median crystal}: the $B$ factor of every atom is shifted so that the mean $B$ equals the PDB median at $d$. Intensities are measured as $I_{\mathrm{obs}}=I+\sigma(I)\,N(0,1)$ and converted to amplitudes and their errors by the French--Wilson procedure \cite{French1978}. The simulated dark datasets reproduce the donors' overall $\langle I/\sigma\rangle$ to within 3\% for 13 of the 15 donors and 12\% for all, the outer-shell $\langle I/\sigma\rangle$ to within 25\%, and their fraction of negative intensities. The dark dataset is measured once per series, so its noise is shared by every difference, and each delay is measured independently. Replicate $r$ uses donor $r \bmod 3$.
+
+\subsection{Inputs to the analysis}
+
+The same data can be given to the analysis in several forms, each with its own reference signal for the constraint on extrapolated signals. All are tested at $b=30\%$ with 28 delays.
+
+\textit{Error-free data.} Five inputs are compared: amplitude differences $\Delta F=|\Ftrig|-|\Fref|$ per reflection (reference $|\Fref|$, floor 0); intensity differences $\Delta I=\Itrig-\Iref$ (reference $\Iref$, floor 0); $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ maps computed from $\Delta F$ with reference phases (reference the dark map); and two inputs prepared with Xtrapol8 \cite{DeZitter2022}, at 1.5~\AA\ only. For the latter, each delay was processed against dark with Xtrapol8 1.2.9 (Phenix 1.21.1, CCP4 8.0), which gives an $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ map, extrapolated structure factors $\Fextr=\Fref+\alpha(\Ftrig-\Fref)$ with $\alpha=1/b$ over an occupancy scan ($b=0.05$--1.0), and an estimate of the occupancy by difference-map maximisation. Three steps were needed to use them in a kinetic analysis. Xtrapol8 rejects outlier reflections separately at each delay, so a common reflection set was used, dropping any reflection rejected at any delay (2,860 of 153,774). Extrapolated structure factors were computed with one common occupancy for every delay, the median of the Xtrapol8 estimates from 10~ns on, because a different $b$ at each delay breaks the linearity of the data in the populations. Each delay's $\Fextr$ was then rescaled to the dark data by a scale factor and a $B$ factor fitted per delay, because Xtrapol8 places each on its own scale. The input is then the map of $\Fextr-\Fref$ with reference phases. For the Xtrapol8 $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ maps, $\alpha$ is fixed to the reciprocal of the Xtrapol8 occupancy; for comparison, the analysis is also run with the default rule for $\alpha$ and with the true value, $1/0.3$.
+
+\textit{Data with measurement errors.} Six inputs are computed from the same noisy data: $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ maps, the same maps with each reflection weighted, $\Delta F$ and $\Delta I$, and $\Delta F$ and $\Delta I$ divided by their errors. The weight is
+\begin{equation}
+q_{hkl} = \left[1+\frac{\sigma^2(\Delta F)}{\langle\sigma^2(\Delta F)\rangle}+0.05\,\frac{\overline{\Delta F^2}}{\langle\overline{\Delta F^2}\rangle}\right]^{-1},
+\label{eq:qweight}
+\end{equation}
+the form used by Ursby and Bourgeois \cite{Ursby1997} and by the q-weighted $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ maps of Xtrapol8 \cite{DeZitter2022}. Here $\sigma^2(\Delta F)=\sigma^2(\Fref)+\overline{\sigma^2(\Ftrig)}$, the bar is an average over delays and the angle brackets an average over reflections. Unlike a weight computed separately for each dataset, $q_{hkl}$ is the same at every delay, so the weighted maps remain linear in the populations. Each input is analysed at the five resolutions, with ten noisy replicates and the error-free reference.
+
+\subsection{Experiment design}
+
+The design grids use the q-weighted $F_{\mathrm{o}}$--$F_{\mathrm{o}}$ maps, with ten noisy replicates at each point; the activation and delay grids also have an error-free reference. Each of the following is varied against the five resolutions, with the others held at $b=30\%$, 28 delays and $\nl=1$:
+\begin{itemize}
+\item occupancy $b=5$, 10, 15, 20, 30 and 50\%;
+\item 6, 8, 10, 14, 20, 28 and 40 delays;
+\item noise level $\nl=0.5$, 1, 2, 3, 4, 6 and 8, where every $\sigma$ is multiplied by $\nl$, which corresponds to about $\nl^2$ times fewer photons. The noise draws of each replicate are kept and only scaled, so different noise levels are directly comparable.
+\end{itemize}
+Activation is also varied against noise level at 2.0~\AA. Activation above 50\% is not considered, because amplitude differences then stop being linear in the populations (Section~\ref{sec:fofo}). % TODO: drop f = 75, 100 % points from the reported grid, or report them in the SI
+Data quality is reported in three ways, so that the results can be compared with measured data: the light-minus-dark $R_{\mathrm{iso}}=\sum|\Ftrig-\Fref|/\sum \Fref$ of the error-free data at the delay of largest change (the signal); the same statistic between two independent dark measurements (the noise); and the total signal-to-noise $\chi=\big[\sum_{t,hkl}\Delta I^2/(\sigma^2(\Iref)+\sigma^2(\Itrig))\big]^{1/2}$.
+
+\textit{Fixed beamtime.} At a fixed total number of diffraction patterns $N_{\mathrm{p}}$, measured as dark and light in equal parts, more delays leave fewer patterns for each. For $N$ delays this is simulated as noise levels $\nl=\sqrt{2N/N_{\mathrm{p}}}$ for each delay and $\nl_{\mathrm{dark}}=\sqrt{2/N_{\mathrm{p}}}$ for the dark, with $N_{\mathrm{p}}$ in units of the patterns of one reference dataset. % TODO: grid (B = 4--256, N = 8--80) still to run; describe once settled
+
+\subsection{Scoring}
+
+The analysis is given $n=6$ states (dark and I1--I5), the true initial populations $\mathbf{p}_0$ and the dark map, and recovers the five lifetimes, the populations and the difference map of each intermediate. A run counts as within tolerance if \emph{every} one of the five lifetimes is within the stated percentage of its true value, and failed runs count as outside tolerance. Populations are scored by the largest absolute error and maps by the correlation coefficient with the true difference map. Intervals on counts are 95\% Clopper--Pearson. The number of states was also estimated by Gavish--Donoho thresholding \cite{Gavish2014}, without passing the result to the analysis.
+
+\section{Results}
+
+\subsection{Spectroscopic benchmark}
+
+Table~\ref{tab:bench} summarises the benchmark. When the model is identifiable, the constrained method recovers spectra to within 0.5--3\%. Its point estimate agrees with target analysis in 16 of the 18 cases, as expected when a chain or parallel scheme is correct or assumed. The exceptions are slight (dispersive kinetics, $\sigma=1$) or substantial: on difference data from the four-state cycle, target analysis errs by 25\% and the constrained method by 0.7\% (Figure~\ref{fig:examples}a). The method's main additions are therefore this difference-data result and its report of the ambiguity, and not a general gain in point accuracy.
+
+\begin{table}
+\tbl{Spectral error of the point estimate over the benchmark (mean of two seeds), with the reported spread. Target analysis equals the constrained estimate except where shown.}
+{\begin{tabular}{lllll} \toprule
+Case & Constrained & NMF & Target analysis & Spread or flag \\ \midrule
+Chain / parallel / cycle & 0.5 / 2.9 / 0.6\% & 0.8 / 53 / 15\% & same & 0.8 / 1.1 / 8\% \\
+Cycle, noise 10 / 30\% & 6 / 18\% & 13 / 28\% & same & 11 / 16\% \\
+Window 3~ps, $\tau=20$~ps & 15\% & 43\% & same & 14\% \\
+Reversible, $k_{21}=0.3$ / 1 / 3 & 10 / 22 / 30\% & 8 / 15 / 26\% & same & 10 / 22 / 30\% \\
+Dispersive, $\sigma=1$ / 2 & 5 / 13\% & 1 / 4\% & 5 / 13\% & LOF 2.3 / 4.0 \\
+Difference, cycle / chain & 0.7 / 0.5\% & 82 / 84\% & 25 / 0.5\% & 18 / 5\% \\
+Overlap and close rates & 34\% & 37--39\% & same & none; rank 2 of 3 \\ \bottomrule
+\end{tabular}}
+\label{tab:bench}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_examples.pdf}
+\caption{Point estimate (colour), feasible band (shaded) and truth (dashed), each normalised and offset. (a) Difference data, four-state cycle: error 0.7\%, spread 20\%, $\hat\alpha=1.12$ (true 1). (b) True model 1~$\rightleftarrows$~2~$\to$~3, which fits exactly as well as a chain. The point estimate picks the chain, so state 2 is wrong and the mean error is 22\%, but the spread is also 22\%, and the reported range $k_{21}=0$--1.00 contains the true value of 1.0.}
+\label{fig:examples}
+\end{figure}
+
+The spread behaves as an upper-end guide to the error, not as a calibrated error bar. For reversible steps it matches the error closely (Figure~\ref{fig:examples}b). In other cases it overestimates, when the parsimony rule happens to choose correctly (8\% against 0.6\% for the cycle, 18\% against 0.7\% for difference data). It runs slightly low at the highest noise (16\% against 18\%), where only 52\% of the true spectrum falls inside the band, because uncertainty in the rates is not propagated. NMF is better only for dispersive kinetics, which no first-order model describes, and there the LOF flag is raised. There is one silent failure: overlapping bands with close rates make three states look like two, and every method then fits the wrong number of states with nothing to flag it.
+
+\subsection{Model crystal}
+
+Table~\ref{tab:crystal} and Figure~\ref{fig:crystal} show the crystallographic test. Rates are recovered to within 3\% at every activation. The rank of the amplitudes reports 4--5 states at $f\geq 0.4$, where the nonlinearity of $|F|$ exceeds the noise, while the rank of the maps remains 3 until $f=0.8$. As equation~(\ref{eq:half}) predicts, $\hat\alpha\approx f/2$, and the error of the recovered difference maps approaches a floor of about 15\% in the noise-free first-order limit. Extrapolated maps $\rho_{\rm dark}+\Delta\rho/\hat\alpha$ reach map correlations (CC) of 0.94--1.00 with the true intermediates. The dark map alone gives 0.95, 0.69 and 0.35, so the gain is large for I2 and I3 and small for I1, whose change is only 0.4~\AA. NMF fails on these signed maps, with errors of about 72--83\%.
+
+\begin{table}
+\tbl{Model crystal, mean of two seeds. Bold ranks exceed the true value of 3.}
+{\begin{tabular}{lllll} \toprule
+$f$ & \FoFo\ S/N & States (amplitudes / maps) & Rate error & Extrapolated CC, I1 / I2 / I3 \\ \midrule
+0.05 & 0.45 & 2 / 3 & 2.1\% & 0.96 / 0.95 / 0.94 \\
+0.1 & 0.91 & 3 / 3 & 0.9\% & 0.99 / 0.98 / 0.97 \\
+0.2 & 1.8 & 3 / 3 & 0.6\% & 1.00 / 0.99 / 0.98 \\
+0.4 & 3.6 & \textbf{4} / 3 & 1.1\% & 1.00 / 0.99 / 0.98 \\
+0.8 & 7.2 & \textbf{5} / \textbf{4} & 2.7\% & 1.00 / 0.99 / 0.98 \\ \bottomrule
+\end{tabular}}
+\label{tab:crystal}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_crystal.pdf}
+\caption{Model crystal. (a) Apparent number of states from amplitudes and from masked difference maps. (b) Recovered scale factor. (c) CC of extrapolated intermediate maps with truth; dashed lines give the CC of the dark map.}
+\label{fig:crystal}
+\end{figure}
+
+Figure~\ref{fig:delays} shows the number of delays this system needs. Three delays carry no kinetic information, because any three maps fit exactly. Four suffice when no lifetime falls between widely spaced delays (worst rate error 63\% with unknown kinetics), and from 5--6 delays the worst error falls below about 7\%. With total beamtime fixed (scenario~B), results do not degrade as the data are spread over more delays, up to the 50 tested. Linear spacing fails at every count tested, up to 20 delays, because the second delay falls after the fast step has finished. Without a noise estimate the count of states is correct only from 6 delays. With the noise level known from a dark--dark comparison it is correct from 3.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_delays.pdf}
+\caption{Number of delays for the model crystal ($f=0.2$), worst case over seeds. (a) Rate error; the dotted line marks 5\%. (b) CC of the extrapolated I3 map. (c) States found, without and with a known noise level.}
+\label{fig:delays}
+\end{figure}
+
+\subsection{TtCarH without measurement errors}
+
+With cleaned models, full activation and 28 delays, the data show five components above the nonlinearity tail (Figure~\ref{fig:ttcarh}a), as expected for five difference states. Recovered lifetimes are 0.97~ns, 54.4~ns, 5.49~$\mu$s, 638~$\mu$s and 5.22~ms, within 5\% except for I3~$\to$~I4 at $+16$\%, and the populations agree with the truth (Figure~\ref{fig:ttcarh}b; cosine 0.9997). Difference-map error is 44\%, equal to the oracle and lower than target analysis (53\%). The 44\% is therefore the loss from using dark phases, and not a limitation of the constrained analysis. Extrapolated maps reach CC 0.97--0.99, against 0.85--0.95 for the dark map (Figure~\ref{fig:ttcarh}c), although $\hat\alpha/f=0.67$ here and not $0.5$.
+
+Deposited models behave similarly but less well. The I3~$\to$~I4 error is 5\% at $f=0.3$ and 45\% at $f=1$, and extrapolated maps reach CC 0.91--0.97, because coordinate differences throughout the protein increase the nonlinearity of $|F|$. In this noise-free series LOF is 1.95, so the flag correctly detects a departure from strict linearity. The spread is 0, which we attribute to a defect discussed in Section~5.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_ttcarh.pdf}
+\caption{TtCarH, error-free, cleaned models, 100\% activation, 28 delays. (a) Singular values; complex differences are not observable. Components beyond the fifth reflect $|F|$ nonlinearity. (b) True populations (lines) and recovered populations (dots). (c) Map CC with the true intermediates.}
+\label{fig:ttcarh}
+\end{figure}
+
+\subsection{TtCarH with measurement errors}
+
+Figure~\ref{fig:sweeps} shows the sweeps at 1.5~\AA. The light-induced \FoFo\ signal-to-noise is low in absolute terms (0.71 at 30\% activation), and more data are needed than without errors. Every lifetime comes within 10\% in 8/10 runs at 15--20 delays and in 10/10 at 28, compared with 8 delays for error-free data. Activation now shows a clear optimum: below it noise dominates and above it nonlinearity does. The median worst lifetime error is 3.2\% at 30\% activation, 2.5\% at 50\%, 44\% at 10\%, and 10\% at 100\%. Where the kinetics are recovered, the difference maps match the oracle: for runs with at least 12 delays and at least 20\% activation, the median CC difference is below $10^{-3}$. CC alone is a poor indicator of success, however. At 6 delays the fitted lifetimes are meaningless, with the model having no remaining degrees of freedom, yet the difference-map CC is 0.65, against an oracle value of 0.63.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_sweeps.pdf}
+\caption{TtCarH at 1.5~\AA\ with measurement errors (ten replicates; median and interquartile range) and without. Top: worst lifetime error; the dotted line marks 10\%. Bottom: CC of the worst state with the truth.}
+\label{fig:sweeps}
+\end{figure}
+
+Figure~\ref{fig:design} shows the resolution grids. Three things stand out.
+
+\emph{Robust limits exist at low activation and few delays.} No run at 10\% activation or less, or at 7 delays or fewer, had all lifetimes within 20\%, at any resolution. At 6 delays the problem has no degrees of freedom left, and lack of fit is undefined.
+
+\emph{At the 10\% tolerance, the trends are real but the limits are not sharp.} In the logistic fits, the odds of success fall by a factor of 0.054 per \AA\ (log-odds $-2.91$, 95\% interval $-3.56$ to $-2.27$) and rise with $\ln N$ (2.94; 2.36 to 3.52) and with $\ln f$ between 20\% and 70\% activation (3.10; 2.18 to 4.02). On this description, each 0.5~\AA\ of lost resolution is offset by about 1.6 times as many delays or 1.6 times as much activation. Individual cells are not well resolved: 8/10 has a 95\% interval of 44--97\%, and neighbouring cells are not always in order (2.3~\AA\ reaches 8/10 at 40 delays where 2.0~\AA\ reaches 7/10, and 3.0~\AA\ reaches 8/10 at 70\% activation where 2.6~\AA\ reaches 5/10). We therefore do not quote a critical number of delays per resolution.
+
+\emph{The within-10\% criterion is dominated by one lifetime, and it is sensitive to the tolerance.} I3~$\to$~I4 is the worst lifetime in 466 of 600 runs with at least 12 delays and at least 20\% activation. In those runs, 55\% have all five lifetimes within 10\%, whereas 86\% have the other four within 10\%. In the true scheme this step is separated from the next by only one decade, against about two for the others, and I3 and I4 are the most similar pair of states. Changing the tolerance to 20\% changes the picture at low resolution (Figure~\ref{fig:design}c,f): at 40 delays and 30\% activation, 10/10 runs pass at up to 2.6~\AA\ and 9/10 at 3.0~\AA. It also changes the picture at full activation. There the median worst error is 10--15\% at every resolution, which is a consistent bias from nonlinearity and not scatter. Only 0--5 of 10 runs pass at 10\%, but 9--10 of 10 pass at 20\%.
+
+The overall \FoFo\ signal-to-noise does not explain the resolution trend. It is 0.66--0.74 at 30\% activation at every resolution, by construction of the PDB-median crystals. The number of unique reflections, by contrast, falls from 153,802 at 1.5~\AA\ to 19,920 at 3.0~\AA. We suggest that this fall in independent measurements carrying the same signal is the cause, but we have not tested this directly.
+
+The extrapolated maps are of limited use at low activation. For the worst state at 28 delays, the CC minus that of the dark map is $-0.08$ to $-0.03$ at 20\% activation, $+0.01$ to $+0.07$ at 30\% and $+0.05$ to $+0.10$ from 50\%. At 30\% activation it is negative or near zero for 20 delays or fewer. The relation $\hat\alpha\approx f/2$ also holds only approximately: over within-tolerance runs $\hat\alpha/f$ has a median of 0.40 and a range of 0.34--0.59, so that $2\hat\alpha$ would underestimate activation in most runs.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_design.pdf}
+\caption{TtCarH design grids with PDB-median crystals (ten replicates per point; failed runs count as outside tolerance). (a, b) Runs with all five lifetimes within 10\%. (c) As (a), within 20\%. (d) Median Gavish--Donoho rank estimate from the data; the analysis itself was given $n=6$. (e) Each lifetime separately. (f) Effect of the tolerance.}
+\label{fig:design}
+\end{figure}
+
+\section{Discussion}
+
+\subsection{What the constraints contribute}
+
+Two parts of the procedure should be kept separate. The rates come from a global exponential fit and are unaffected by the constraints, so the grids in Figure~\ref{fig:design} measure what a global fit can do at a given data quality. The constraints then determine the mechanism and the states. Their value appears where a simple scheme is insufficient: difference data without an obvious chain (Table~\ref{tab:bench}), rate ranges, and the report of ambiguity. The approach is close in spirit to feasible-set analysis in chemometrics \cite{Golshan2016,Sawall2012} and to the posterior analysis of kinetic mechanisms in time-resolved crystallography \cite{Schmidt2004,Zhao2009}. The combination that we have not seen tested elsewhere is the rate-matrix constraint with non-negativity of the extrapolated density on \FoFo\ data. \planned{Authors: confirm against a fuller literature search before claiming novelty.}
+
+\subsection{What this means for experiment design}
+
+For a series like the one simulated, activation of 10\% or below and 7 or fewer delays should be avoided: the data then do not support a five-step analysis at any resolution tested. Activation of about 30--70\% appears the most forgiving. Below 30\% noise limits the kinetics, and at 100\% a systematic bias of 10--15\% appears, which may be acceptable if lifetimes are needed only to within 20\%. On the delay axis, roughly 1.5 delays per decade emerged from the model crystal, and 15 delays over the nine decades of the TtCarH series is a similar density. It is also about where the 1.5~\AA\ series becomes dependable, though data quality moves this point. Where an individual step needs to be pinned down, spacing should be increased around it, since a step that is poorly separated from its neighbour can dominate the error.
+
+These statements carry an important condition. In the grids each delay is a complete dataset of PDB-median quality, so that 40 delays represent twice the data of 20. The grids therefore do not establish how many delays to use with a fixed amount of beamtime. The model crystal suggests that dividing fixed beamtime among more delays does little harm (Figure~\ref{fig:delays}), but that system has fewer states and a higher signal-to-noise. \planned{Planned: fixed-beamtime TtCarH grid; to replace this paragraph's caveat with a result.}
+
+\subsection{Limitations}
+
+\textbf{The number of states was given.} This is the most serious limitation. A signal rank of 5 is expected, yet in the conditions we identify as workable the rank estimate usually reads lower. At 28 delays and 30\% activation the median is 4, and of the 351 runs with all lifetimes within 10\%, 216 had estimates of 3 or 4 (Figure~\ref{fig:design}d). Estimates of 6 at 70--100\% activation exceed the signal rank, which could reflect shared dark noise, nonlinearity or both. The thresholding we used assumes white noise, which the shared dark dataset violates. An experimenter who trusted this estimate would fit too few states over most of the design space, and we have not measured the consequences. \planned{Planned: rerun the grid with $n$ taken from the data and with $n$ deliberately wrong.}
+
+\textbf{The error bar does not work under noise with six states.} The spread was exactly 0 in 91\% of the grid runs and in all within-tolerance runs, because the search finds only one feasible solution; this does not mean the solution is unique. It should be ignored for this system until the search is repaired, for example by starting edge-seeking optimisation from the feasible solution. LOF did not help either: it exceeded 1.02 in only 2 of 955 runs where it is defined, so it did not distinguish failed runs from successful ones. An unprotected matrix inversion caused the five failed runs. \planned{Planned: repair and rerun; update these figures.}
+
+\textbf{The simulations favour the analysis.} True dark phases, a correct and strictly sequential scheme, a known initial state and a delay range matched to the kinetics are all supplied. Errors from scaling between datasets, non-isomorphism, partiality and refined phases are not included. The error model rests on one dataset, and its PDB medians come from entries up to March 2017, which are mostly cryogenic synchrotron data. At 2.4--2.9~\AA\ the simulated data have about half the real fraction of negative intensities. The models were refined at 2.05--2.9~\AA, but the simulations extend to 1.5~\AA. The cleaned-model residue selection is rule-based and has not had expert review. Real systems, including TtCarH itself \cite{RiosSantacruz2026}, may also not follow this simple scheme, and branching or reversibility would raise the requirements, probably substantially (Figure~\ref{fig:examples}b).
+
+\textbf{No measured data.} The method has not yet been tested on a measured series. \planned{Planned: real \FoFo\ series and one transient-absorption dataset. Decide with co-authors whether submission should wait for this.}
+
+\section{Conclusions}
+
+Standard global and target analysis reports one assumed scheme from many that fit equally well. Adding valid rate matrices and non-negative absolute signals as constraints recovers intermediates from synthetic spectroscopic and crystallographic data, including from \FoFo\ maps, where the recoverable signal is limited by the use of dark phases. The rates are set by the global fit, so experiment design is what determines them. For a TtCarH-like five-step series with typical data quality, activation of 10\% or below and 7 or fewer delays failed throughout. Beyond those limits, requirements grow steadily at lower resolution, but the apparent thresholds depend on the chosen tolerance and on the single least-separated step. Before such rules can guide beamtime, three things remain to be established: performance when the number of states is unknown, performance at fixed total beamtime, and performance on measured data.
+
+\section*{Data and code availability}
+
+Code, stored results and figure data are in the project repository. \planned{Repository URL and archive DOI.} The structures are available from the PDB under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
+
+\section*{Disclosure statement}
+
+\planned{Authors to confirm competing interests.}
+
+\section*{Use of AI tools}
+
+\planned{Check the journal's current policy. Suggested wording:} Code, analysis and this draft were prepared with assistance from Claude (Anthropic). The authors reviewed the content and take responsibility for it.
+
+\section*{Funding}
+
+\planned{Funding details.}
+
+\bibliographystyle{tfq}
+\bibliography{refs}
+
+\end{document}
