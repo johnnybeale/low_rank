@@ -9,11 +9,16 @@ with realistic errors: q-weighted FoFo maps and dF / sigma. Grids (defaults f = 
   delays       6-40 delays (100 ps - 100 ms)  x d
   noise        k = 0.5-8 (every sigma x k, ~k^2 fewer photons; same noise draws, scaled) x d
   occ_noise    f x k at 2.0 A
+Fixed beamtime (--grid beamtime, separate design): total budget b patterns, in units of
+N_ref = the number of patterns that gives one dataset the donor quality (k = 1), collected
+interleaved dark:light 1:1. The dark pools half of all patterns, each of the n delays gets
+b / (2n), and sigma ~ 1/sqrt(patterns), so k_dark = sqrt(2/b), k_light = sqrt(2n/b).
+  beamtime     b = 4-256 N_ref x n = 8-80 delays x d, f = 0.3
 Points shared by several grids are run once. Each point: 10 noisy replicates, plus an
 error-free reference (seed -1) for the occupancy and delay grids. Every result records the
 data quality: Riso light vs dark (signal), Riso dark vs dark (noise only), total chi.
 
-Run:  python grid_check.py --list                  points (array index -> parameters)
+Run:  python grid_check.py [--grid beamtime] --list   points (array index -> parameters)
       python grid_check.py --job N                 one point, all its seeds (SLURM array)
       python grid_check.py --job N --seeds 0       quick test
 Output: $GRID_OUT/<point>/<seed>.json (default grid_check/), resumable: a rerun skips finished
@@ -43,10 +48,21 @@ OCC_NOISE = dict(d=2.0, f=[0.05, 0.10, 0.20, 0.30, 0.50, 1.00], k=[0.5, 1, 2, 4,
 N_REP = 10
 INPUTS = ["FoFo maps, q-weighted", "dF / sigma"]
 BASE = dict(f=0.30, n=28, k=1.0)
+BUDGETS = [4, 8, 16, 32, 64, 128, 256]          # total patterns / N_ref
+BT_DELAYS = [8, 10, 14, 20, 28, 40, 60, 80]
 
 
 def key(p):
+    if "b" in p:
+        return f"d{p['d']:.1f}_f{p['f']:.2f}_n{p['n']:d}_b{p['b']:g}"
     return f"d{p['d']:.1f}_f{p['f']:.2f}_n{p['n']:d}_k{p['k']:g}"
+
+
+def design_beamtime():
+    """Fixed total beamtime, interleaved dark:light 1:1 (expensive points first)."""
+    pts = [dict(BASE, d=d, n=n, b=b, k=(2 * n / b) ** 0.5, kd=(2 / b) ** 0.5, grids=["beamtime"], ref=False)
+           for d in RES for b in BUDGETS for n in BT_DELAYS]
+    return sorted(pts, key=lambda p: (p["d"], -p["n"], p["b"]))
 
 
 def design():
@@ -83,8 +99,9 @@ def run_seed(p, seed):
     t0 = time.time()
     noisy = seed >= 0
     D = sweep.simulate_data(dict(n_delays=p["n"], f=p["f"], dmin=p["d"], noise="donor" if noisy else False,
-                                 noise_scale=p["k"]), max(seed, 0))
+                                 noise_scale=p["k"], noise_scale_dark=p.get("kd", p["k"])), max(seed, 0))
     res = dict(point=key(p), d=p["d"], f=p["f"], n_delays=p["n"], noise_scale=p["k"] if noisy else 0.0,
+               noise_scale_dark=p.get("kd", p["k"]) if noisy else 0.0, budget=p.get("b"),
                seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=int(len(D["hkl"])),
                quality=ic.data_quality(D), inputs={k: v for k, v in (old or {}).get("inputs", {}).items()
                                                    if k not in todo})
@@ -99,11 +116,12 @@ def run_seed(p, seed):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--grid", choices=["main", "beamtime"], default="main")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--job", type=int)
     ap.add_argument("--seeds", type=int, nargs="*")
     a = ap.parse_args()
-    pts = design()
+    pts = design() if a.grid == "main" else design_beamtime()
     if a.list or a.job is None:
         for i, p in enumerate(pts):
             print(i, key(p), ",".join(p["grids"]), "+ref" if p["ref"] else "")

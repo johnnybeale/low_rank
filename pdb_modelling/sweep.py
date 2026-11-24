@@ -83,7 +83,8 @@ def simulate_data(params, seed=0):
     """Structure factors, kinetics and (optionally noisy) measurements for one experiment.
     params: n_delays, f, dmin, noise = False | True (parametric 9S06 model, PDB-median
     crystal) | "donor" (measured errors of a real PDB dataset at dmin, error_model.DonorErrors;
-    replicate `seed` uses donor seed % 3); optional noise_scale (donor only: every sigma x k). The dark is measured once and its noise is shared
+    replicate `seed` uses donor seed % 3); optional noise_scale (donor only: every sigma x k)
+    and noise_scale_dark (the dark's k, default noise_scale; e.g. interleaved collection). The dark is measured once and its noise is shared
     by every difference; each delay is measured independently; amplitudes by French-Wilson.
     Returns a dict; measured arrays (F_obs, I_obs, sigma) only when noisy."""
     n_delays, f, dmin = params["n_delays"], params["f"], params["dmin"]
@@ -112,18 +113,23 @@ def simulate_data(params, seed=0):
         rng = np.random.default_rng(1000 + seed)
         centric = em.centric_flags(hkl, sg)
         if noise == "donor":
-            errs = em.DonorErrors(np.abs(Fd) ** 2, s2, em.load_donor(donor), rng,
-                                  scale=params.get("noise_scale", 1.0))
-            extra["noise_scale"] = errs.scale
-            obs = lambda F: em.observe_donor(F, errs, rng, s2, centric)
+            k_light = params.get("noise_scale", 1.0)
+            k_dark = params.get("noise_scale_dark", k_light)
+            errs = em.DonorErrors(np.abs(Fd) ** 2, s2, em.load_donor(donor), rng, scale=k_dark)
+            extra.update(noise_scale=k_light, noise_scale_dark=k_dark)
+
+            def obs(F, k):
+                errs.scale = k
+                return em.observe_donor(F, errs, rng, s2, centric)
         else:
-            obs = lambda F: em.observe(F, hkl, cell, sg, rng, cal, centric, su["sig_scale"])
-        od = obs(Fd)
-        ot = [obs(F) for F in Ft]
+            k_light = k_dark = None
+            obs = lambda F, k: em.observe(F, hkl, cell, sg, rng, cal, centric, su["sig_scale"])
+        od = obs(Fd, k_dark)
+        ot = [obs(F, k_light) for F in Ft]
         D.update(Fd_obs=od[0], Id_obs=od[3], sigI_d=od[4], sigF_d=od[1],
                  Ft_obs=np.array([o[0] for o in ot]), It_obs=np.array([o[3] for o in ot]),
                  sigI_t=np.array([o[4] for o in ot]), sigF_t=np.array([o[1] for o in ot]))
-        D["Fd_obs2"] = obs(Fd)[0]        # second, independent dark measurement (noise-only Riso); drawn last
+        D["Fd_obs2"] = obs(Fd, k_dark)[0]   # second, independent dark measurement (noise-only Riso); drawn last
     return D
 
 
