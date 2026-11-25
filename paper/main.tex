@@ -245,116 +245,10 @@ A run counts as within tolerance if \emph{every} one of the five lifetimes is wi
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Results}
 
-\subsection{Spectroscopic benchmark}
-
-Table~\ref{tab:bench} summarises the benchmark. When the model is identifiable, the constrained method recovers spectra to within 0.5--3\%. Its point estimate agrees with target analysis in 16 of the 18 cases, as expected when a chain or parallel scheme is correct or assumed. The exceptions are slight (dispersive kinetics, $\sigma=1$) or substantial: on difference data from the four-state cycle, target analysis errs by 25\% and the constrained method by 0.7\% (Figure~\ref{fig:examples}a). The method's main additions are therefore this difference-data result and its report of the ambiguity, and not a general gain in point accuracy.
-
-\begin{table}
-\tbl{Spectral error of the point estimate over the benchmark (mean of two seeds), with the reported spread. Target analysis equals the constrained estimate except where shown.}
-{\begin{tabular}{lllll} \toprule
-Case & Constrained & NMF & Target analysis & Spread or flag \\ \midrule
-Chain / parallel / cycle & 0.5 / 2.9 / 0.6\% & 0.8 / 53 / 15\% & same & 0.8 / 1.1 / 8\% \\
-Cycle, noise 10 / 30\% & 6 / 18\% & 13 / 28\% & same & 11 / 16\% \\
-Window 3~ps, $\tau=20$~ps & 15\% & 43\% & same & 14\% \\
-Reversible, $k_{21}=0.3$ / 1 / 3 & 10 / 22 / 30\% & 8 / 15 / 26\% & same & 10 / 22 / 30\% \\
-Dispersive, $\sigma=1$ / 2 & 5 / 13\% & 1 / 4\% & 5 / 13\% & LOF 2.3 / 4.0 \\
-Difference, cycle / chain & 0.7 / 0.5\% & 82 / 84\% & 25 / 0.5\% & 18 / 5\% \\
-Overlap and close rates & 34\% & 37--39\% & same & none; rank 2 of 3 \\ \bottomrule
-\end{tabular}}
-\label{tab:bench}
-\end{table}
-
-\begin{figure}
-\centering
-\includegraphics[width=\textwidth]{figures/fig2_examples.pdf}
-\caption{Point estimate (colour), feasible band (shaded) and truth (dashed), each normalised and offset. (a) Difference data, four-state cycle: error 0.7\%, spread 20\%, $\hat\alpha=1.12$ (true 1). (b) True model 1~$\rightleftarrows$~2~$\to$~3, which fits exactly as well as a chain. The point estimate picks the chain, so state 2 is wrong and the mean error is 22\%, but the spread is also 22\%, and the reported range $k_{21}=0$--1.00 contains the true value of 1.0.}
-\label{fig:examples}
-\end{figure}
-
-The spread behaves as an upper-end guide to the error, not as a calibrated error bar. For reversible steps it matches the error closely (Figure~\ref{fig:examples}b). In other cases it overestimates, when the parsimony rule happens to choose correctly (8\% against 0.6\% for the cycle, 18\% against 0.7\% for difference data). It runs slightly low at the highest noise (16\% against 18\%), where only 52\% of the true spectrum falls inside the band, because uncertainty in the rates is not propagated. NMF is better only for dispersive kinetics, which no first-order model describes, and there the LOF flag is raised. There is one silent failure: overlapping bands with close rates make three states look like two, and every method then fits the wrong number of states with nothing to flag it.
-
-\subsection{Model crystal}
-
-Table~\ref{tab:crystal} and Figure~\ref{fig:crystal} show the crystallographic test. Rates are recovered to within 3\% at every activation. The rank of the amplitudes reports 4--5 states at $f\geq 0.4$, where the nonlinearity of $|F|$ exceeds the noise, while the rank of the maps remains 3 until $f=0.8$. As equation~(\ref{eq:half}) predicts, $\hat\alpha\approx f/2$, and the error of the recovered difference maps approaches a floor of about 15\% in the noise-free first-order limit. Extrapolated maps $\rho_{\rm dark}+\Delta\rho/\hat\alpha$ reach map correlations (CC) of 0.94--1.00 with the true intermediates. The dark map alone gives 0.95, 0.69 and 0.35, so the gain is large for I2 and I3 and small for I1, whose change is only 0.4~\AA. NMF fails on these signed maps, with errors of about 72--83\%.
-
-\begin{table}
-\tbl{Model crystal, mean of two seeds. Bold ranks exceed the true value of 3.}
-{\begin{tabular}{lllll} \toprule
-$f$ & \FoFo\ S/N & States (amplitudes / maps) & Rate error & Extrapolated CC, I1 / I2 / I3 \\ \midrule
-0.05 & 0.45 & 2 / 3 & 2.1\% & 0.96 / 0.95 / 0.94 \\
-0.1 & 0.91 & 3 / 3 & 0.9\% & 0.99 / 0.98 / 0.97 \\
-0.2 & 1.8 & 3 / 3 & 0.6\% & 1.00 / 0.99 / 0.98 \\
-0.4 & 3.6 & \textbf{4} / 3 & 1.1\% & 1.00 / 0.99 / 0.98 \\
-0.8 & 7.2 & \textbf{5} / \textbf{4} & 2.7\% & 1.00 / 0.99 / 0.98 \\ \bottomrule
-\end{tabular}}
-\label{tab:crystal}
-\end{table}
-
-\begin{figure}
-\centering
-\includegraphics[width=\textwidth]{figures/fig3_crystal.pdf}
-\caption{Model crystal. (a) Apparent number of states from amplitudes and from masked difference maps. (b) Recovered scale factor. (c) CC of extrapolated intermediate maps with truth; dashed lines give the CC of the dark map.}
-\label{fig:crystal}
-\end{figure}
-
-Figure~\ref{fig:delays} shows the number of delays this system needs. Three delays carry no kinetic information, because any three maps fit exactly. Four suffice when no lifetime falls between widely spaced delays (worst rate error 63\% with unknown kinetics), and from 5--6 delays the worst error falls below about 7\%. With total beamtime fixed (scenario~B), results do not degrade as the data are spread over more delays, up to the 50 tested. Linear spacing fails at every count tested, up to 20 delays, because the second delay falls after the fast step has finished. Without a noise estimate the count of states is correct only from 6 delays. With the noise level known from a dark--dark comparison it is correct from 3.
-
-\begin{figure}
-\centering
-\includegraphics[width=\textwidth]{figures/fig4_delays.pdf}
-\caption{Number of delays for the model crystal ($f=0.2$), worst case over seeds. (a) Rate error; the dotted line marks 5\%. (b) CC of the extrapolated I3 map. (c) States found, without and with a known noise level.}
-\label{fig:delays}
-\end{figure}
-
-\subsection{TtCarH without measurement errors}
-
-With cleaned models, full activation and 28 delays, the data show five components above the nonlinearity tail (Figure~\ref{fig:ttcarh}a), as expected for five difference states. Recovered lifetimes are 0.97~ns, 54.4~ns, 5.49~$\mu$s, 638~$\mu$s and 5.22~ms, within 5\% except for I3~$\to$~I4 at $+16$\%, and the populations agree with the truth (Figure~\ref{fig:ttcarh}b; cosine 0.9997). Difference-map error is 44\%, equal to the oracle and lower than target analysis (53\%). The 44\% is therefore the loss from using dark phases, and not a limitation of the constrained analysis. Extrapolated maps reach CC 0.97--0.99, against 0.85--0.95 for the dark map (Figure~\ref{fig:ttcarh}c), although $\hat\alpha/f=0.67$ here and not $0.5$.
-
-Deposited models behave similarly but less well. The I3~$\to$~I4 error is 5\% at $f=0.3$ and 45\% at $f=1$, and extrapolated maps reach CC 0.91--0.97, because coordinate differences throughout the protein increase the nonlinearity of $|F|$. In this noise-free series LOF is 1.95, so the flag correctly detects a departure from strict linearity. The spread is 0, which we attribute to a defect discussed in Section~5.
-
-\begin{figure}
-\centering
-\includegraphics[width=\textwidth]{figures/fig5_ttcarh.pdf}
-\caption{TtCarH, error-free, cleaned models, 100\% activation, 28 delays. (a) Singular values; complex differences are not observable. Components beyond the fifth reflect $|F|$ nonlinearity. (b) True populations (lines) and recovered populations (dots). (c) Map CC with the true intermediates.}
-\label{fig:ttcarh}
-\end{figure}
-
-\subsection{TtCarH with measurement errors}
-
-Figure~\ref{fig:sweeps} shows the sweeps at 1.5~\AA. The light-induced \FoFo\ signal-to-noise is low in absolute terms (0.71 at 30\% activation), and more data are needed than without errors. Every lifetime comes within 10\% in 8/10 runs at 15--20 delays and in 10/10 at 28, compared with 8 delays for error-free data. Activation now shows a clear optimum: below it noise dominates and above it nonlinearity does. The median worst lifetime error is 3.2\% at 30\% activation, 2.5\% at 50\%, 44\% at 10\%, and 10\% at 100\%. Where the kinetics are recovered, the difference maps match the oracle: for runs with at least 12 delays and at least 20\% activation, the median CC difference is below $10^{-3}$. CC alone is a poor indicator of success, however. At 6 delays the fitted lifetimes are meaningless, with the model having no remaining degrees of freedom, yet the difference-map CC is 0.65, against an oracle value of 0.63.
-
-\begin{figure}
-\centering
-\includegraphics[width=\textwidth]{figures/fig6_sweeps.pdf}
-\caption{TtCarH at 1.5~\AA\ with measurement errors (ten replicates; median and interquartile range) and without. Top: worst lifetime error; the dotted line marks 10\%. Bottom: CC of the worst state with the truth.}
-\label{fig:sweeps}
-\end{figure}
-
-Figure~\ref{fig:design} shows the resolution grids. Three things stand out.
-
-\emph{Robust limits exist at low activation and few delays.} No run at 10\% activation or less, or at 7 delays or fewer, had all lifetimes within 20\%, at any resolution. At 6 delays the problem has no degrees of freedom left, and lack of fit is undefined.
-
-\emph{At the 10\% tolerance, the trends are real but the limits are not sharp.} In the logistic fits, the odds of success fall by a factor of 0.054 per \AA\ (log-odds $-2.91$, 95\% interval $-3.56$ to $-2.27$) and rise with $\ln N$ (2.94; 2.36 to 3.52) and with $\ln f$ between 20\% and 70\% activation (3.10; 2.18 to 4.02). On this description, each 0.5~\AA\ of lost resolution is offset by about 1.6 times as many delays or 1.6 times as much activation. Individual cells are not well resolved: 8/10 has a 95\% interval of 44--97\%, and neighbouring cells are not always in order (2.3~\AA\ reaches 8/10 at 40 delays where 2.0~\AA\ reaches 7/10, and 3.0~\AA\ reaches 8/10 at 70\% activation where 2.6~\AA\ reaches 5/10). We therefore do not quote a critical number of delays per resolution.
-
-\emph{The within-10\% criterion is dominated by one lifetime, and it is sensitive to the tolerance.} I3~$\to$~I4 is the worst lifetime in 466 of 600 runs with at least 12 delays and at least 20\% activation. In those runs, 55\% have all five lifetimes within 10\%, whereas 86\% have the other four within 10\%. In the true scheme this step is separated from the next by only one decade, against about two for the others, and I3 and I4 are the most similar pair of states. Changing the tolerance to 20\% changes the picture at low resolution (Figure~\ref{fig:design}c,f): at 40 delays and 30\% activation, 10/10 runs pass at up to 2.6~\AA\ and 9/10 at 3.0~\AA. It also changes the picture at full activation. There the median worst error is 10--15\% at every resolution, which is a consistent bias from nonlinearity and not scatter. Only 0--5 of 10 runs pass at 10\%, but 9--10 of 10 pass at 20\%.
-
-The overall \FoFo\ signal-to-noise does not explain the resolution trend. It is 0.66--0.74 at 30\% activation at every resolution, by construction of the PDB-median crystals. The number of unique reflections, by contrast, falls from 153,802 at 1.5~\AA\ to 19,920 at 3.0~\AA. We suggest that this fall in independent measurements carrying the same signal is the cause, but we have not tested this directly.
-
-The extrapolated maps are of limited use at low activation. For the worst state at 28 delays, the CC minus that of the dark map is $-0.08$ to $-0.03$ at 20\% activation, $+0.01$ to $+0.07$ at 30\% and $+0.05$ to $+0.10$ from 50\%. At 30\% activation it is negative or near zero for 20 delays or fewer. The relation $\hat\alpha\approx f/2$ also holds only approximately: over within-tolerance runs $\hat\alpha/f$ has a median of 0.40 and a range of 0.34--0.59, so that $2\hat\alpha$ would underestimate activation in most runs.
-
-\begin{figure}
-\centering
-\includegraphics[width=\textwidth]{figures/fig7_design.pdf}
-\caption{TtCarH design grids with PDB-median crystals (ten replicates per point; failed runs count as outside tolerance). (a, b) Runs with all five lifetimes within 10\%. (c) As (a), within 20\%. (d) Median Gavish--Donoho rank estimate from the data; the analysis itself was given $n=6$. (e) Each lifetime separately. (f) Effect of the tolerance.}
-\label{fig:design}
-\end{figure}
 
 \section{Discussion}
 
-\subsection{What the constraints contribute}
-
-Two parts of the procedure should be kept separate. The rates come from a global exponential fit and are unaffected by the constraints, so the grids in Figure~\ref{fig:design} measure what a global fit can do at a given data quality. The constraints then determine the mechanism and the states. Their value appears where a simple scheme is insufficient: difference data without an obvious chain (Table~\ref{tab:bench}), rate ranges, and the report of ambiguity. The approach is close in spirit to feasible-set analysis in chemometrics \cite{Golshan2016,Sawall2012} and to the posterior analysis of kinetic mechanisms in time-resolved crystallography \cite{Schmidt2004,Zhao2009}. The combination that we have not seen tested elsewhere is the rate-matrix constraint with non-negativity of the extrapolated density on \FoFo\ data. \planned{Authors: confirm against a fuller literature search before claiming novelty.}
-
+% Kept from the old Discussion: extrapolation and Fo-Fo theory (eq:half is referenced in the Methods)
 The constraint on the extrapolated signal, $\rhoref+\mathbf{a}_j/b\geq\rhofloor$ (\S\ref{sec:ckd}), holds only if the occupancy $b$ is known, and it rarely is. The floor is needed because maps computed from data of limited resolution and without $F(000)$ have negative regions. Too small a $b$ drives the density below the floor where atoms have left; too large a $b$ leaves features of the reference state in the extrapolated maps without violating anything. The data therefore bound $b$ only from below, which is why the smallest feasible occupancy is taken and the occupancy is assumed to be known to within a factor of 1.25. An external estimate, such as the occupancy reported by Xtrapol8 \cite{DeZitter2022}, can replace this rule.
 
 \FoFo{} maps add a further factor. The phases of $\Ftrig$ are not measured, so difference maps are computed from amplitude differences with reference phases. For a small change, $\Delta|F|\approx\mathrm{Re}(\Delta F e^{-i\varphi_{\mathrm{ref}}})$, so that
@@ -364,25 +258,10 @@ The constraint on the extrapolated signal, $\rhoref+\mathbf{a}_j/b\geq\rhofloor$
 \end{equation}
 The first term is half the true difference density \cite{Henderson1971,Ursby1997}, and the second is a contribution that no analysis of the maps can remove. An \FoFo{} map therefore corresponds to $\mathbf{a}_j\approx\tfrac12 b\,\Delta\rho_j$, so it behaves as if the occupancy were $b/2$, and every recovered difference map has an error floor set by the second term, not by the noise.
 
-\subsection{What this means for experiment design}
-
-For a series like the one simulated, activation of 10\% or below and 7 or fewer delays should be avoided: the data then do not support a five-step analysis at any resolution tested. Activation of about 30--70\% appears the most forgiving. Below 30\% noise limits the kinetics, and at 100\% a systematic bias of 10--15\% appears, which may be acceptable if lifetimes are needed only to within 20\%. On the delay axis, roughly 1.5 delays per decade emerged from the model crystal, and 15 delays over the nine decades of the TtCarH series is a similar density. It is also about where the 1.5~\AA\ series becomes dependable, though data quality moves this point. Where an individual step needs to be pinned down, spacing should be increased around it, since a step that is poorly separated from its neighbour can dominate the error.
-
-These statements carry an important condition. In the grids each delay is a complete dataset of PDB-median quality, so that 40 delays represent twice the data of 20. The grids therefore do not establish how many delays to use with a fixed amount of beamtime. The model crystal suggests that dividing fixed beamtime among more delays does little harm (Figure~\ref{fig:delays}), but that system has fewer states and a higher signal-to-noise. \planned{Planned: fixed-beamtime TtCarH grid; to replace this paragraph's caveat with a result.}
-
-\subsection{Limitations}
-
-\textbf{The number of states was given.} This is the most serious limitation. A signal rank of 5 is expected, yet in the conditions we identify as workable the rank estimate usually reads lower. At 28 delays and 30\% activation the median is 4, and of the 351 runs with all lifetimes within 10\%, 216 had estimates of 3 or 4 (Figure~\ref{fig:design}d). Estimates of 6 at 70--100\% activation exceed the signal rank, which could reflect shared dark noise, nonlinearity or both. The thresholding we used assumes white noise, which the shared dark dataset violates. An experimenter who trusted this estimate would fit too few states over most of the design space, and we have not measured the consequences. \planned{Planned: rerun the grid with $n$ taken from the data and with $n$ deliberately wrong.}
-
-\textbf{The error bar does not work under noise with six states.} The spread was exactly 0 in 91\% of the grid runs and in all within-tolerance runs, because the search finds only one feasible solution; this does not mean the solution is unique. It should be ignored for this system until the search is repaired, for example by starting edge-seeking optimisation from the feasible solution. LOF did not help either: it exceeded 1.02 in only 2 of 955 runs where it is defined, so it did not distinguish failed runs from successful ones. An unprotected matrix inversion caused the five failed runs. \planned{Planned: repair and rerun; update these figures.}
-
-\textbf{The simulations favour the analysis.} True dark phases, a correct and strictly sequential scheme, a known initial state and a delay range matched to the kinetics are all supplied. Errors from scaling between datasets, non-isomorphism, partiality and refined phases are not included. The error model rests on one dataset, and its PDB medians come from entries up to March 2017, which are mostly cryogenic synchrotron data. At 2.4--2.9~\AA\ the simulated data have about half the real fraction of negative intensities. The models were refined at 2.05--2.9~\AA, but the simulations extend to 1.5~\AA. The cleaned-model residue selection is rule-based and has not had expert review. Real systems, including TtCarH itself \cite{RiosSantacruz2026}, may also not follow this simple scheme, and branching or reversibility would raise the requirements, probably substantially (Figure~\ref{fig:examples}b).
-
-\textbf{No measured data.} The method has not yet been tested on a measured series. \planned{Planned: real \FoFo\ series and one transient-absorption dataset. Decide with co-authors whether submission should wait for this.}
-
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Conclusions}
 
-Standard global and target analysis reports one assumed scheme from many that fit equally well. Adding valid rate matrices and non-negative absolute signals as constraints recovers intermediates from synthetic spectroscopic and crystallographic data, including from \FoFo\ maps, where the recoverable signal is limited by the use of dark phases. The rates are set by the global fit, so experiment design is what determines them. For a TtCarH-like five-step series with typical data quality, activation of 10\% or below and 7 or fewer delays failed throughout. Beyond those limits, requirements grow steadily at lower resolution, but the apparent thresholds depend on the chosen tolerance and on the single least-separated step. Before such rules can guide beamtime, three things remain to be established: performance when the number of states is unknown, performance at fixed total beamtime, and performance on measured data.
 
 \section*{Data and code availability}
 
@@ -394,7 +273,7 @@ Code, stored results and figure data are in the project repository. \planned{Rep
 
 \section*{Use of AI tools}
 
-\planned{Check the journal's current policy. Suggested wording:} Code, analysis and this draft were prepared with assistance from Claude (Anthropic). The authors reviewed the content and take responsibility for it.
+\planned{Check the journal's current policy. Suggested wording:} Code, analysis and drafting were prepared with assistance from Claude (Anthropic).
 
 \section*{Funding}
 
