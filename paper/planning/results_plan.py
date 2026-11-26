@@ -32,15 +32,12 @@ ax.text(1.5, 95.0, "TtCarH, sequential dark → I1–I5. Numbers checked against
         "(10 replicates; 'n/10' = runs with all five lifetimes within 10 %).  Red = correction to the earlier plan or open item.",
         fontsize=9, color=INK2)
 
-# Part 0
-box(1.5, 78.2, 97, 14.3, "0", "Part 0 — The model: is the assumed TtCarH kinetics realistic?",
-    ["Sequential five-step model (I1 formation 1 ns; later lifetimes 54.8 ns, 5.48 µs, 548 µs, 5.48 ms) compared with TtCarH transient-absorption kinetics.",
-     "!No TtCarH TA data in the repository: source needed (published values to quote/digitise, or own measurements)."],
-    "TA kinetics vs model populations (or a table of lifetimes).", "find TA data; decide figure vs table")
-arrow(50, 77.6, 50, 76.2)
+# Test system (Methods 2.4, no longer a Results part)
+ax.text(1.5, 91.2, "Test system (Methods 2.4): TtCarH structures with invented sequential kinetics; lifetimes 1 ns, 54.8 ns, 5.48 µs, 548 µs, 5.48 ms "
+        "(geometric means of deposited delays, ~2 decades apart). No TA comparison. Figure of the test system: later.", fontsize=9.5, color=INK)
 
 # Part 1
-box(1.5, 39.5, 47.5, 36, "1", "Part 1a — Error-free: does every input work?",
+box(1.5, 52, 47.5, 35.5, "1", "Part 1a — Error-free: does every input work?",
     ["Fixed: b = 30 %, 28 delays, 1.0–3.0 Å.",
      "Lifetimes correct for every input at every resolution (worst 1.3–5.7 %): they come from the global fit.",
      "Failures show in the mechanism (population error):",
@@ -53,7 +50,7 @@ box(1.5, 39.5, 47.5, 36, "1", "Part 1a — Error-free: does every input work?",
      "Fo–Fo maps behave as occupancy ≈ b/2 (Eq. half)."],
     "per input: worst lifetime error, population error, map CC; Xtrapol8 before/after.",
     "rescale trap: run without it, or describe as a step")
-box(51, 39.5, 47.5, 36, "1", "Part 1b — Realistic errors: which input to use?",
+box(51, 52, 47.5, 35.5, "1", "Part 1b — Realistic errors: which input to use?",
     ["Donor error model, 10 replicates per resolution; six inputs.",
      "Unweighted fail: Fo–Fo at 1.0 Å (0/10) and 3.0 Å (1/10); ΔI everywhere (0–4/10).",
      "Unweighted Fo–Fo is acceptable at 1.5–2.0 Å (9–10/10).",
@@ -63,7 +60,7 @@ box(51, 39.5, 47.5, 36, "1", "Part 1b — Realistic errors: which input to use?"
      "!1.0 Å is worse than 1.5 Å here and in every Part 2 grid: explain\n   (donor data quality at 1.0 Å?) before writing."],
     "6 inputs × 5 resolutions, worst lifetime error (replicates) and n/10.",
     "explain the 1.0 Å result")
-arrow(50, 38.9, 50, 36.6)
+arrow(50, 51.2, 50, 37.2)
 
 # Part 2
 w = 23.4
