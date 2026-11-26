@@ -86,5 +86,5 @@ axs[2].text(0.5, 1.6, "Fo–Fo", ha="center", fontsize=7); axs[2].text(2.5, 1.6,
 axs[2].text(0.02, 0.02, "numbers: worst lifetime error", transform=axs[2].transAxes, fontsize=6, color="#5f5f5a")
 axs[3].set(title="(d) Difference maps", xlabel="resolution (Å)", ylabel="mean CC with true difference map", ylim=(0.85, 1.0))
 for a in axs: a.grid(alpha=0.3, lw=0.5)
-fig.savefig(f"{OUT}/fig_part1a.pdf"); fig.savefig(f"{OUT}/fig_part1a.png", dpi=130)
+fig.savefig("paper/planning/drafts/fig_part1a.pdf"); fig.savefig("paper/planning/drafts/fig_part1a.png", dpi=130)
 print(ef.to_string(index=False)); print(x8.to_string(index=False)); print(occ.to_string(index=False))

@@ -17,7 +17,7 @@ STATES = ["dark*", "I1", "I2", "I3", "I4", "I5"]
 STEPS = ["dark*→I1", "I1→I2", "I2→I3", "I3→I4", "I4→I5"]
 C = ["#8a8a85", "#2a78d6", "#eb6834", "#1baf7a", "#c98500", "#d55181"]
 TOL_T, TOL_P, EDGE = 10.0, 0.1, 0.05      # lifetime tolerance (%), population tolerance, edge threshold (x slowest rate)
-OUT = "paper/figures/si"; os.makedirs(f"{OUT}/csv", exist_ok=True)
+OUT = "paper/si"; os.makedirs(f"{OUT}/csv", exist_ok=True)
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.titlelocation": "left", "legend.frameon": False,
                      "font.family": "DejaVu Sans"})
 

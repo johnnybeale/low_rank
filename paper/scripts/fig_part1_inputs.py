@@ -55,5 +55,5 @@ for col, (title, members) in enumerate(GROUPS.items()):
         x.grid(alpha=0.3, lw=0.5); x.set_xticks(RES)
 fig.suptitle("Which input? TtCarH, b = 30 %, 28 delays, donor errors.  Tolerance: all lifetimes within 10 % and population error < 0.1",
              x=0.01, y=0.985, ha="left", fontsize=9.5, weight="bold")
-fig.savefig("paper/figures/fig_part1_inputs.pdf"); fig.savefig("paper/figures/fig_part1_inputs.png", dpi=120)
+fig.savefig("paper/planning/drafts/fig_part1_inputs.pdf"); fig.savefig("paper/planning/drafts/fig_part1_inputs.png", dpi=120)
 print(summ.pivot(index="input", columns="resolution_A", values="n_success"))

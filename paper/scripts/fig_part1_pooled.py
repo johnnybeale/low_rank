@@ -85,7 +85,7 @@ axs[0, 0].text(0.99, 0.03, "dots: 10 replicates with donor errors; line: median;
                transform=axs[0, 0].transAxes, ha="right", fontsize=6.5, color="#5f5f5a")
 fig.suptitle("Which input? TtCarH, b = 30 %, 28 delays.  Pooled over all steps (top) and all states and delays (bottom)",
              x=0.01, y=0.985, ha="left", fontsize=9.5, weight="bold")
-fig.savefig("paper/figures/fig_part1_pooled.pdf"); fig.savefig("paper/figures/fig_part1_pooled.png", dpi=120)
+fig.savefig("paper/planning/drafts/fig_part1_pooled.pdf"); fig.savefig("paper/planning/drafts/fig_part1_pooled.png", dpi=120)
 print(df.groupby(["input", "resolution_A"])[["e_tau_pct", "m_wrong_pct"]].median().round(2))
 
 # ---- GraphPad Prism: XY tables with 10 replicate sub-columns per input (one file per metric).

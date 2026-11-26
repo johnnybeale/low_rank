@@ -20,7 +20,7 @@ import datasets as ds  # noqa: E402
 import lowrank as lr  # noqa: E402
 import resolve as rs  # noqa: E402
 
-OUT = "paper/figures"
+OUT = "paper/planning/drafts/old_figures"  # superseded figures (not in the paper)
 BLUE, ORANGE, GREEN, AMBER, PINK, GREY = "#2a78d6", "#eb6834", "#1baf7a", "#c98500", "#d55181", "#8a8a85"
 INK2, GRID = "#5f5f5a", "#ececea"
 STATE = {"dark*": GREY, "I1": BLUE, "I2": ORANGE, "I3": GREEN, "I4": AMBER, "I5": PINK}
