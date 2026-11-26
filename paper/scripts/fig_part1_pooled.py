@@ -21,7 +21,7 @@ GROUPS = {"Real space: difference maps": [("fofo", "Fo–Fo", "#2a78d6", "-"), (
           "Reciprocal space: per reflection": [("dF", "ΔF", "#c98500", "-"), ("dF_sigma", "ΔF/σ", "#c98500", "--"),
                                                ("dI", "ΔI", "#d55181", "-"), ("dI_sigma", "ΔI/σ", "#d55181", "--")]}
 REF_TAU, REF_M = 10.0, 5.0         # reference lines, %
-CAP = 1e4                          # e_tau beyond this (or failed runs) drawn at the top edge
+CAP = 1e3                          # e_tau above this, failed runs and steps not found: drawn (and written) at CAP
 plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.titlelocation": "left", "legend.frameon": False,
                      "font.family": "DejaVu Sans"})
 
@@ -97,11 +97,11 @@ for key, fname in (("e_tau_pct", "lifetime"), ("m_wrong_pct", "population")):
     out = pd.DataFrame({"resolution_A": RES})
     for inp, nm in NAMES.items():
         for s in range(10):
-            v = df[(df.input == inp) & (df.seed == s)].set_index("resolution_A")[key].replace(np.inf, CAP)
+            v = df[(df.input == inp) & (df.seed == s)].set_index("resolution_A")[key].clip(upper=CAP)
             out[f"{nm}_rep{s + 1}"] = [v.get(d, np.nan) for d in RES]
     for inp, nm in NAMES.items():
         if inp.endswith("_sigma"):
             continue                       # error-free: identical to the unweighted input
-        v = df[(df.input == inp) & (df.seed < 0)].set_index("resolution_A")[key].replace(np.inf, CAP)
+        v = df[(df.input == inp) & (df.seed < 0)].set_index("resolution_A")[key].clip(upper=CAP)
         out[f"{nm}_errorfree"] = [v.get(d, np.nan) for d in RES]
     out.to_csv(f"paper/figures/csv/prism_part1_pooled_{fname}.csv", index=False, float_format="%.5g")
