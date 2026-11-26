@@ -1,0 +1,4 @@
+occupancy_rule,b_used,worst_lifetime_err_pct,population_err,mean_extrapolated_cc
+Xtrapol8 estimate,0.2,0.91665,0.00330976,0.980636
+default rule (smallest feasible b),0.204613,0.91665,0.00330976,0.980231
+true b,0.3,0.91665,0.00330976,0.969356

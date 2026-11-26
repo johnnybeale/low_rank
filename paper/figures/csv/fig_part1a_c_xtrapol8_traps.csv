@@ -1,0 +1,5 @@
+input,step,worst_lifetime_err_pct,population_err
+Xtrapol8 Fo–Fo,per-delay outlier rejection,11.9562,0.0405356
+Xtrapol8 Fo–Fo,common reflection set,0.91665,0.00330976
+Xtrapol8 F_extr,per-delay occupancy,99.3366,0.951262
+Xtrapol8 F_extr,one common occupancy,3.23399,0.0117069

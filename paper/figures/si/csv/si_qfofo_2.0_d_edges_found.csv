@@ -1,0 +1,7 @@
+,from dark*,from I1,from I2,from I3,from I4,from I5
+to dark*,0,0,0,0,0,0
+to I1,10,0,0,0,0,0
+to I2,0,10,0,0,0,0
+to I3,0,0,10,0,0,0
+to I4,0,0,0,10,0,0
+to I5,0,0,0,0,10,0
