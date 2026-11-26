@@ -197,6 +197,7 @@ Deposited intermediates differ from dark at almost every atom (median 0.3--0.45~
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Measurement errors}
+\label{sec:errors}
 
 Measurement errors are taken from real crystals instead of a parametric error model. For each target resolution $d$ (1.0, 1.5, 2.0, 2.5 and 3.0~\AA), three \emph{donor} datasets were chosen from the PDB: X-ray structures with 2,500--15,000 protein atoms whose overall and outer-shell $\langle I/\sigma\rangle$ and mean $B$ factor are close to the PDB medians at $d$ (from about 83,000 X-ray entries). Donors were required to have deposited intensities, not amplitudes, with at least 2\% of them negative, so that weak reflections had not been truncated, and a deposited $\langle I/\sigma\rangle$ within 25\% of the value in the header. % TODO: list donors in SI (1.0: 2ABB, 5SY4, 2VHA; 1.5: 4OH7, 4UYP, 4V20; 2.0: 2W9X, 4Q7F, 3E8Z; 2.5: 3MO2, 3EYO, 4X4Y; 3.0: 5HIE, 4PUT, 1YVK)
 
@@ -207,6 +208,7 @@ The simulated crystal at resolution $d$ is a \emph{PDB-median crystal}: the $B$ 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Inputs to the analysis}
+\label{sec:inputs}
 
 The same data can be given to the analysis in several forms, each with its own reference signal for the constraint on extrapolated signals. All are tested at $b=30\%$ with 28 delays.
 
@@ -237,14 +239,34 @@ Data quality is reported in three ways, so that the results can be compared with
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Scoring}
+\label{sec:scoring}
 
 A run counts as within tolerance if \emph{every} one of the five lifetimes is within the stated percentage of its true value; failed runs count as outside tolerance. The analysis is given $n=6$ states (dark and I1--I5), the true initial populations $\mathbf{p}_0$ and the dark map, and recovers the five lifetimes, the populations and the difference map of each intermediate. Populations are scored by the largest absolute error and maps by the correlation coefficient with the true difference map. Intervals on counts are 95\% Clopper--Pearson. The number of states was also estimated by Gavish--Donoho thresholding \cite{Gavish2014}, without passing the result to the analysis.
+
+Each run is also summarised by two pooled errors, which combine all steps and all states. The \emph{step lifetime error} is $\exp\big(\big[\tfrac15\sum_{j}\ln^2(\tau_j/\tau_j^{\mathrm{true}})\big]^{1/2}\big)-1$, where $\tau_j$ is the inverse of the recovered rate constant of step $j$ of the true scheme. The lifetimes are compared step by step, not after sorting, so a lifetime assigned to the wrong step counts as an error. A step without a positive rate constant is treated as an error above 1000\%. The \emph{fraction of molecules in the wrong state} is $\tfrac12\sum_j|p_j(t)-p_j^{\mathrm{true}}(t)|$, the fraction of triggered molecules assigned to a state other than the one they are in, averaged over the delays.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Results}
 
+\subsection{Choice of input}
+\label{sec:res-inputs}
+
+The same \carh{} series ($b=30\%$, 28 delays, 1.0--3.0~\AA) was analysed as each of the inputs of \S\ref{sec:inputs}. Figure~\ref{fig:inputs} summarises each run by its step lifetime error and its fraction of molecules in the wrong state (\S\ref{sec:scoring}); the populations, lifetimes and mechanism of every input and resolution are shown in \planned{Supplementary Figures S1--S30}.
+
+Without measurement errors, every input recovers the five lifetimes as a set to within 1--6\%, because the lifetimes come from the global fit and do not depend on the constraints. The mechanism is a different matter. With \FoFo{} and \qFoFo{} maps, the step lifetime error is 0.9--1.4\% and at most 0.2\% of the molecules are in the wrong state, at every resolution. With amplitude differences at 1.0~\AA, and with intensity differences at 1.0--2.0~\AA, the correct lifetimes are placed on the wrong steps: the 1~ns and 54.8~ns lifetimes are exchanged, as are the 548~$\mu$s and 5.48~ms lifetimes, so that I1 and I4 never accumulate and about 18\% of the molecules are in the wrong state. Amplitudes and intensities are not exactly linear in the populations, because the complex structure factors of the states add, not their amplitudes. Without noise, the allowance of two standard deviations below the floor (\S\ref{sec:ckd}) is almost zero, so this small nonlinearity is enough to make the true scheme infeasible. The scheme that is selected instead requires a much larger occupancy, about 30 times larger for $\Delta I$ at 2.0~\AA, which is physically impossible. The effect disappears once the data contain realistic errors.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{figures/data-type_comp}
+\caption{Pooled errors for each input, \carh{}, $b=30\%$, 28 delays, donor errors. (\textit{a}, \textit{b}) Step lifetime error; (\textit{c}, \textit{d}) molecules in the wrong state, averaged over delays (\S\ref{sec:scoring}). (\textit{a}, \textit{c}) Unweighted inputs; (\textit{b}, \textit{d}) weighted inputs. Symbols: median of 10 replicates; bars: interquartile range. Errors above 1000\% are plotted at 1000\%. Dotted lines: 10\%.}
+\label{fig:inputs}
+\end{figure}
+
+With realistic errors (\S\ref{sec:errors}), the unweighted inputs depend strongly on both data type and resolution [Figure~\ref{fig:inputs}(\textit{a}, \textit{c})]. At 1.0~\AA, the median step lifetime error is 18\% for \FoFo{} maps, 51\% for $\Delta F$ and about 400\% for $\Delta I$, with 2\%, 6\% and 18\% of the molecules in the wrong state. Unweighted \FoFo{} maps and $\Delta F$ perform well only at 1.5--2.0~\AA\ (below 2.5\% and 0.4\%), and $\Delta I$ is the worst input at every resolution (8--17\%; 1.2--2.3\%). Weighting each reflection by its error removes most of this dependence [Figure~\ref{fig:inputs}(\textit{b}, \textit{d})]. All three weighted inputs give median step lifetime errors of 0.7--5.1\% and 0.1--0.6\% of the molecules in the wrong state at every resolution; at 1.0~\AA, weighting reduces the errors by a factor of 10 or more. Once weighted, the choice between maps and per-reflection data matters little: \qFoFo{} maps and $\Delta F/\sigma$ are indistinguishable (0.7--3.7\% and 1.1--3.7\%), and $\Delta I/\sigma$ is slightly worse (1.8--5.1\%). For the weighted inputs, the errors increase from 1.5 to 3.0~\AA, and 1.0~\AA\ is slightly worse than 1.5~\AA. \planned{Explain the 1.0~\AA\ result (donor data quality at 1.0~\AA?).}
+
+\qFoFo{} maps are used for the rest of this work. They are as accurate as the best per-reflection input, they are maps, which is the form in which time-resolved crystallographers inspect their data, and they use the same weighting as the $q$-weighted \FoFo{} maps of Xtrapol8 \cite{DeZitter2022}, so they can be computed with standard tools.
 
 \section{Discussion}
 
