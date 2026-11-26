@@ -87,3 +87,21 @@ fig.suptitle("Which input? TtCarH, b = 30 %, 28 delays.  Pooled over all steps (
              x=0.01, y=0.985, ha="left", fontsize=9.5, weight="bold")
 fig.savefig("paper/figures/fig_part1_pooled.pdf"); fig.savefig("paper/figures/fig_part1_pooled.png", dpi=120)
 print(df.groupby(["input", "resolution_A"])[["e_tau_pct", "m_wrong_pct"]].median().round(2))
+
+# ---- GraphPad Prism: XY tables with 10 replicate sub-columns per input (one file per metric).
+# X = resolution; each input is one data set (10 replicates); error-free runs are extra data sets
+# with the value in the first sub-column only. Undefined step errors (a step with no positive
+# rate constant) are written as CAP so they show at the top of a log axis.
+NAMES = {"fofo": "FoFo", "qfofo": "qFoFo", "dF": "dF", "dF_sigma": "dF_sigma", "dI": "dI", "dI_sigma": "dI_sigma"}
+for key, fname in (("e_tau_pct", "lifetime"), ("m_wrong_pct", "population")):
+    out = pd.DataFrame({"resolution_A": RES})
+    for inp, nm in NAMES.items():
+        for s in range(10):
+            v = df[(df.input == inp) & (df.seed == s)].set_index("resolution_A")[key].replace(np.inf, CAP)
+            out[f"{nm}_rep{s + 1}"] = [v.get(d, np.nan) for d in RES]
+    for inp, nm in NAMES.items():
+        if inp.endswith("_sigma"):
+            continue                       # error-free: identical to the unweighted input
+        v = df[(df.input == inp) & (df.seed < 0)].set_index("resolution_A")[key].replace(np.inf, CAP)
+        out[f"{nm}_errorfree"] = [v.get(d, np.nan) for d in RES]
+    out.to_csv(f"paper/figures/csv/prism_part1_pooled_{fname}.csv", index=False, float_format="%.5g")
