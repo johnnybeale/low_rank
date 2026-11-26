@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-RUN = sys.argv[1] if len(sys.argv) > 1 else "paper/si_runs"
+RUN = sys.argv[1] if len(sys.argv) > 1 else "ra_si_runs/results"
 RES = [1.0, 1.5, 2.0, 2.5, 3.0]
 GROUPS = {"Real space: difference maps": [("fofo", "Fo–Fo", "#2a78d6", "-"), ("qfofo", "qFo–Fo", "#2a78d6", "--")],
           "Reciprocal space: per reflection": [("dF", "ΔF", "#c98500", "-"), ("dF_sigma", "ΔF/σ", "#c98500", "--"),
@@ -55,7 +55,7 @@ for col, (title, members) in enumerate(GROUPS.items()):
             ("e_tau_pct", REF_TAU, "typical lifetime error of a step (%)", (0.1, CAP * 1.6)),
             ("m_wrong_pct", REF_M, "molecules in the wrong state (%)", (0.01, 100))]):
         a = axs[row, col]
-        off = np.linspace(-0.09, 0.09, len(members))
+        off = np.linspace(-0.06, 0.06, len(members))
         for (inp, lab, c, ls), o in zip(members, off):
             s = df[(df.input == inp) & (df.seed >= 0)]
             if s.empty:
@@ -66,7 +66,7 @@ for col, (title, members) in enumerate(GROUPS.items()):
             med = s.groupby("resolution_A")[key].median().clip(upper=CAP)
             a.plot(med.index + o, med.values, ls, color=c, lw=1.6, label=lab)
             e0 = df[(df.input == inp) & (df.seed < 0)]
-            if not e0.empty:
+            if not e0.empty and not inp.endswith("_sigma"):   # error-free: sigma-weighted = unweighted
                 a.scatter(e0.resolution_A + o, np.clip(e0[key].replace(np.inf, CAP), None, CAP), s=55, marker="*",
                           facecolors="none", edgecolors=c, lw=0.9, zorder=4)
         a.axhline(ref, ls=":", color="k", lw=0.8)
@@ -81,7 +81,7 @@ for col, (title, members) in enumerate(GROUPS.items()):
         else:
             a.set_title(f"({'cd'[col]}) Populations")
             a.set_xlabel("resolution (Å)")
-axs[0, 0].text(0.99, 0.03, "dots: 10 replicates with donor errors; line: median; ☆: error-free",
+axs[0, 0].text(0.99, 0.03, "dots: 10 replicates with donor errors; line: median; ☆: error-free (same for /σ)",
                transform=axs[0, 0].transAxes, ha="right", fontsize=6.5, color="#5f5f5a")
 fig.suptitle("Which input? TtCarH, b = 30 %, 28 delays.  Pooled over all steps (top) and all states and delays (bottom)",
              x=0.01, y=0.985, ha="left", fontsize=9.5, weight="bold")

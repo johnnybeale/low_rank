@@ -126,22 +126,27 @@ for j in range(5):
     y = ES[:, j]
     inside = np.abs(y) <= YL
     a.plot((j + jit)[inside], y[inside], "o", ms=3.5, color=C[j + 1])
-    for xj, v in zip((j + jit)[~inside], y[~inside]):
-        sgn = 1 if (np.isnan(v) or v > 0) else -1
-        a.plot(xj, sgn * YL * 0.93, "^" if sgn > 0 else "v", ms=5, color=C[j + 1])
-        a.text(xj + 0.06, sgn * YL * 0.80, "not found" if np.isnan(v) else f"{v:+.0f}%", fontsize=6, rotation=90,
-               ha="left", va="center", color=C[j + 1])
-    a.text(j, 0.97, f"{np.sum(np.abs(y) <= TOL_T)}/{n}", transform=a.get_xaxis_transform(), ha="center", va="top",
+    up = np.sum(~inside & ~(y < 0))            # above the axis, or step not found
+    dn = np.sum(~inside & (y < 0))
+    n_nf = np.sum(np.isnan(y))
+    if up:
+        a.plot(j, YL * 0.9, "^", ms=6, color=C[j + 1])
+        a.text(j, YL * 0.78, f"{up} > +{YL}%" + (f"\n({n_nf} not found)" if n_nf else ""), ha="center", va="top",
+               fontsize=6.3, color=C[j + 1])
+    if dn:
+        a.plot(j, -YL * 0.9, "v", ms=6, color=C[j + 1])
+        a.text(j, -YL * 0.78, f"{dn} < −{YL}%", ha="center", va="bottom", fontsize=6.3, color=C[j + 1])
+    a.text(j, 0.985, f"{np.sum(np.abs(y) <= TOL_T)}/{n}", transform=a.get_xaxis_transform(), ha="center", va="top",
            fontsize=7.5, color="#1b7a4f")
 if ref is not None:
     er = 100 * (k_true / step_rates(ref) - 1)
     for j in range(5):
-        v = er[j]; yy = v if abs(v) <= YL else np.sign(v) * YL * 0.93
-        a.plot(j + 0.3, yy, "*", ms=8, mfc="none", mec="k", mew=0.8)
+        v = er[j]
+        a.plot(j + 0.32, np.clip(v, -YL * 0.9, YL * 0.9), "*", ms=8, mfc="none", mec="k", mew=0.8)
         if abs(v) > YL:
-            a.text(j + 0.36, np.sign(v) * YL * 0.80, f"{v:+.0f}%", fontsize=6, rotation=90, va="center")
-    a.plot([], [], "*", ms=8, mfc="none", mec="k", label="error-free")
-    a.legend(fontsize=6.5, loc="upper right", bbox_to_anchor=(1, 0.88))
+            a.text(j + 0.32, np.sign(v) * YL * 0.97, f"{v:+.0f}%", fontsize=6, ha="center", va="top" if v > 0 else "bottom")
+    a.plot([], [], "*", ms=8, mfc="none", mec="k", label="error-free run")
+    a.legend(fontsize=6.5, loc="lower right", bbox_to_anchor=(1, 0.05))
 a.axhspan(-TOL_T, TOL_T, color="#1baf7a", alpha=0.08); a.axhline(0, color="k", lw=0.6)
 a.set_ylim(-YL, YL)
 a.set_xticks(range(5), STEPS, fontsize=7)
