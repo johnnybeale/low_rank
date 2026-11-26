@@ -1,0 +1,31 @@
+input,resolution_A,n_success,n,median_worst_pct,error_free_success
+FoFo maps,1.0,0,10,30.491763953782147,True
+FoFo maps,1.5,10,10,2.568384156317949,True
+FoFo maps,2.0,9,10,3.158146998993039,True
+FoFo maps,2.5,7,10,8.217679054720362,True
+FoFo maps,3.0,1,10,11.465898874424973,True
+"FoFo maps, q-weighted",1.0,10,10,3.3265045142723104,True
+"FoFo maps, q-weighted",1.5,10,10,1.1451229810010122,True
+"FoFo maps, q-weighted",2.0,10,10,1.6304869948988054,True
+"FoFo maps, q-weighted",2.5,10,10,6.159886334301157,True
+"FoFo maps, q-weighted",3.0,4,10,11.855556852112281,True
+amplitudes dF,1.0,0,10,98.23841319683008,False
+amplitudes dF,1.5,9,10,4.442063281980468,True
+amplitudes dF,2.0,8,10,3.880358714537724,True
+amplitudes dF,2.5,4,10,16.264975908455682,True
+amplitudes dF,3.0,2,10,15.384933289031233,True
+dF / sigma,1.0,10,10,2.9998385397751237,False
+dF / sigma,1.5,10,10,2.1632775599037424,True
+dF / sigma,2.0,10,10,5.109852225512245,True
+dF / sigma,2.5,9,10,4.370393589454713,True
+dF / sigma,3.0,6,10,8.323493561309059,True
+dI / sigma,1.0,10,10,7.017726349568598,False
+dI / sigma,1.5,10,10,3.9406977465677673,False
+dI / sigma,2.0,4,10,11.207846717380132,False
+dI / sigma,2.5,7,10,6.101019647552752,True
+dI / sigma,3.0,7,10,9.133965153895318,True
+intensities dI,1.0,0,10,2394.672007674892,False
+intensities dI,1.5,4,10,13.915766806165742,False
+intensities dI,2.0,3,10,35.23545454681779,False
+intensities dI,2.5,3,10,102.2600504406986,True
+intensities dI,3.0,2,10,26.709964960220745,True
