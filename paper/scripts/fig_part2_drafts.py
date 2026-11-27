@@ -95,7 +95,7 @@ ax[0, 0].set_title("(a) occupancy, 28 delays"); ax[0, 1].set_title("(b) number o
 ax[1, 0].set_title("(c) occupancy, 28 delays"); ax[1, 1].set_title("(d) number of delays, b = 30 %")
 ax[0, 1].legend(fontsize=7, title="resolution", title_fontsize=7)
 fig.suptitle("2a/2b draft: qFo–Fo, donor errors, median and IQR of 10 replicates; dotted 10 %", x=0.01, ha="left")
-fig.savefig(f"{OUT}/fig_part2ab.pdf"); fig.savefig(f"{OUT}/fig_part2ab.png", dpi=150)
+fig.savefig(f"{OUT}/fig_part2ab_2x2.pdf"); fig.savefig(f"{OUT}/fig_part2ab_2x2.png", dpi=150)
 for m, lab in [("e", "lifetime"), ("p", "population")]:
     prism(so, "b_pct", m, f"prism_part2a_occupancy_{lab}")
     prism(sd, "n", m, f"prism_part2b_delays_{lab}")
