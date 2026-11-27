@@ -250,23 +250,26 @@ Each run is also summarised by two pooled errors, which combine all steps and al
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Results}
 
-\subsection{Choice of input}
+\subsection{Choice of data-type}
 \label{sec:res-inputs}
 
-The same \carh{} series ($b=30\%$, 28 delays, 1.0--3.0~\AA) was analysed as each of the inputs of \S\ref{sec:inputs}. Figure~\ref{fig:inputs} summarises each run by its step lifetime error and its fraction of molecules in the wrong state (\S\ref{sec:scoring}); the populations, lifetimes and mechanism of every input and resolution are shown in \planned{Supplementary Figures S1--S30}.
+The same \carh{} series ($b=30\%$, 28 delays, 1.0--3.0~\AA{}) was used to analyse which is the most effective \gls{trmx} data type (\S\ref{sec:inputs}) for conveying kinetic information. The series was modelled with and without errors to facilitate the data-type comparison:
 
-Without measurement errors, every input recovers the five lifetimes as a set to within 1--6\%, because the lifetimes come from the global fit and do not depend on the constraints. The mechanism is a different matter. With \FoFo{} and \qFoFo{} maps, the step lifetime error is 0.9--1.4\% and at most 0.2\% of the molecules are in the wrong state, at every resolution. With amplitude differences at 1.0~\AA, and with intensity differences at 1.0--2.0~\AA, the correct lifetimes are placed on the wrong steps: the 1~ns and 54.8~ns lifetimes are exchanged, as are the 548~$\mu$s and 5.48~ms lifetimes, so that I1 and I4 never accumulate and about 18\% of the molecules are in the wrong state. Amplitudes and intensities are not exactly linear in the populations, because the complex structure factors of the states add, not their amplitudes. Without noise, the allowance of two standard deviations below the floor (\S\ref{sec:ckd}) is almost zero, so this small nonlinearity is enough to make the true scheme infeasible. The scheme that is selected instead requires a much larger occupancy, about 30 times larger for $\Delta I$ at 2.0~\AA, which is physically impossible. The effect disappears once the data contain realistic errors.
+\begin{itemize}
+	\item unweighted: \FoFo{} maps, amplitude differences $\Delta F=|\Ftrig|-|\Fref|$ and intensity differences $\Delta I=\Itrig-\Iref$;
+	\item weighted: \qFoFo{} maps, $\Delta F/\sigma(\Delta F)$ and $\Delta I/\sigma(\Delta I)$.
+\end{itemize}
 
-\begin{figure}
+Fig.~\ref{fig:inputs} summarises each lifetime error [Fig.~\ref{fig:inputs}(\textit{a, b})] and the fraction of molecules in the wrong state [Fig.~\ref{fig:inputs}(\textit{c, d})]; the populations, lifetimes and mechanism of every input and resolution are shown in \planned{Supplementary Figures S1--S30}. Among the unweighted inputs, the \FoFo{} maps give statistically significantly lower errors than the reciprocal space data-types [Fig.~\ref{fig:inputs}(\textit{a, c})]. A possible reason for this difference is that the Fourier transform helps to spread the measurement error of each reflection over the whole unit cell, whereas the structural change is concentrated at the cofactor. The analysis of the map around the cofactor, therefore, excludes most of the measurement error that $\Delta F$ and $\Delta I$ carry in full, and this improves the kinetic modelling.
+
+For data with modelled errors and each reflection can be weighted by its measurement error, the kinetic modelling errors fall for every data type [Fig.~\ref{fig:inputs}(\textit{b, d})]. The weighting enable the reflections to be placed on a common scale. With this weighting, the gap between the real and reciprocal space data-type largely closes. No significant difference can now be detected between \qFoFo{} maps and $\Delta F/\sigma$. Despite this lack of separation, for the rest of this work, \qFoFo{} maps were used as the principal data-type. This decision was made in part from later analyses where under less favourable conditions with either low occupancy or high measurement error, the results from the \qFoFo{} map were more robust than from $\Delta F/\sigma$ (\S\ref{...}).
+
+\begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/data-type_comp}
-\caption{Pooled errors for each input, \carh{}, $b=30\%$, 28 delays, donor errors. (\textit{a}, \textit{b}) Step lifetime error; (\textit{c}, \textit{d}) molecules in the wrong state, averaged over delays (\S\ref{sec:scoring}). (\textit{a}, \textit{c}) Unweighted inputs; (\textit{b}, \textit{d}) weighted inputs. Symbols: median of 10 replicates; bars: interquartile range. Errors above 1000\% are plotted at 1000\%. Dotted lines: 10\%.}
-\label{fig:inputs}
+	\caption{Assessing data-type in kinetic analysis of \gls{trmx} data. (\textit{a}) and (\textit{b}) Pooled step lifetime error. (\textit{c}) and (\textit{d}) Pooled percentage of molecules in the wrong state, averaged over delays. (\textit{a}) and (\textit{c}) Data modelled without errors. (\textit{b}) and (\textit{d}) Data modelled with errors. Points show the median of replicates and the interquartile range. Dotted lines indicate an error of 10\%.}
+	\label{fig:inputs}
 \end{figure}
-
-With realistic errors (\S\ref{sec:errors}), the unweighted inputs depend strongly on both data type and resolution [Figure~\ref{fig:inputs}(\textit{a}, \textit{c})]. At 1.0~\AA, the median step lifetime error is 18\% for \FoFo{} maps, 51\% for $\Delta F$ and about 400\% for $\Delta I$, with 2\%, 6\% and 18\% of the molecules in the wrong state. Unweighted \FoFo{} maps and $\Delta F$ perform well only at 1.5--2.0~\AA\ (below 2.5\% and 0.4\%), and $\Delta I$ is the worst input at every resolution (8--17\%; 1.2--2.3\%). Weighting each reflection by its error removes most of this dependence [Figure~\ref{fig:inputs}(\textit{b}, \textit{d})]. All three weighted inputs give median step lifetime errors of 0.7--5.1\% and 0.1--0.6\% of the molecules in the wrong state at every resolution; at 1.0~\AA, weighting reduces the errors by a factor of 10 or more. Once weighted, the choice between maps and per-reflection data matters little: \qFoFo{} maps and $\Delta F/\sigma$ are indistinguishable (0.7--3.7\% and 1.1--3.7\%), and $\Delta I/\sigma$ is slightly worse (1.8--5.1\%). For the weighted inputs, the errors increase from 1.5 to 3.0~\AA, and 1.0~\AA\ is slightly worse than 1.5~\AA. \planned{Explain the 1.0~\AA\ result (donor data quality at 1.0~\AA?).}
-
-\qFoFo{} maps are used for the rest of this work. They are as accurate as the best per-reflection input, they are maps, which is the form in which time-resolved crystallographers inspect their data, and they use the same weighting as the $q$-weighted \FoFo{} maps of Xtrapol8 \cite{DeZitter2022}, so they can be computed with standard tools.
 
 \section{Discussion}
 

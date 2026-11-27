@@ -100,6 +100,20 @@ for m, lab in [("e", "lifetime"), ("p", "population")]:
     prism(so, "b_pct", m, f"prism_part2a_occupancy_{lab}")
     prism(sd, "n", m, f"prism_part2b_delays_{lab}")
 
+# replicate tables for Prism (X, then 10 replicate sub-columns per resolution; Prism computes median and IQR)
+def prism_reps(df, x, m, name, xscale=1):
+    df = df.assign(X=df[x] * xscale, rep=df.groupby(["d", x]).seed.rank(method="first").astype(int))
+    w = df.pivot_table(index="X", columns=["d", "rep"], values=m)
+    w.columns = [f"{d:g}A_rep{r}" for d, r in w.columns]
+    w.index.name = {"f": "occupancy_pct", "n": "delays"}[x]
+    w.to_csv(f"{OUT}/csv/{name}.csv", float_format="%.4g")
+
+
+prism_reps(occ, "f", "e", "prism_part2a_occupancy_lifetime_reps", 100)
+prism_reps(occ, "f", "p", "prism_part2a_occupancy_population_reps", 100)
+prism_reps(dly, "n", "e", "prism_part2b_delays_lifetime_reps")
+prism_reps(dly, "n", "p", "prism_part2b_delays_population_reps")
+
 # ---------- 2d: fixed beamtime ----------------------------------------------------------------------
 sb = summ(B, ["d", "b", "n"])
 fig, ax = plt.subplots(1, 3, figsize=(10.5, 3.4), constrained_layout=True)
