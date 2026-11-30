@@ -84,7 +84,10 @@ def simulate_data(params, seed=0):
     params: n_delays, f, dmin, noise = False | True (parametric 9S06 model, PDB-median
     crystal) | "donor" (measured errors of a real PDB dataset at dmin, error_model.DonorErrors;
     replicate `seed` uses donor seed % 3); optional noise_scale (donor only: every sigma x k)
-    and noise_scale_dark (the dark's k, default noise_scale; e.g. interleaved collection). The dark is measured once and its noise is shared
+    and noise_scale_dark (the dark's k, default noise_scale; e.g. interleaved collection); optional sys_err (relative
+    error in |F| per reflection, drawn independently for every dataset and not included in sigma: systematic
+    differences such as scaling, partiality or non-isomorphism; default 0); optional t (the delays in s, instead of
+    n_delays log-spaced from 0.1 ns to 0.1 s). The dark is measured once and its noise is shared
     by every difference; each delay is measured independently; amplitudes by French-Wilson.
     Returns a dict; measured arrays (F_obs, I_obs, sigma) only when noisy."""
     n_delays, f, dmin = params["n_delays"], params["f"], params["dmin"]
@@ -103,7 +106,7 @@ def simulate_data(params, seed=0):
         Fs = Fs * su["scale"][None, :]
         extra.update(B_mean=su["B_mean"], c_bg=su["sig_scale"][0], c_eps=su["sig_scale"][1],
                      gamma=su["sig_scale"][2])
-    t = np.logspace(-10, -1, n_delays)
+    t = np.asarray(params["t"], float) if "t" in params else np.logspace(-10, -1, n_delays)   # optional given delays
     Pkin = pop.activated(t)                                   # (6, T): dark*, I1..I5
     Pall = np.vstack([(1 - f) + f * Pkin[0], f * Pkin[1:]])  # occupancies of all molecules
     Ft = Pall.T @ Fs                                          # (T, nrefl), exact
@@ -124,6 +127,12 @@ def simulate_data(params, seed=0):
         else:
             k_light = k_dark = None
             obs = lambda F, k: em.observe(F, hkl, cell, sg, rng, cal, centric, su["sig_scale"])
+        sys_err = params.get("sys_err", 0.0)
+        if sys_err:                       # separate generator: the counting-noise draws are unchanged
+            rng_sys = np.random.default_rng(5000 + seed)
+            _obs = obs
+            obs = lambda F, k: _obs(F * (1 + sys_err * rng_sys.standard_normal(F.shape)), k)
+            extra.update(sys_err=sys_err)
         od = obs(Fd, k_dark)
         ot = [obs(F, k_light) for F in Ft]
         D.update(Fd_obs=od[0], Id_obs=od[3], sigI_d=od[4], sigF_d=od[1],
