@@ -171,6 +171,12 @@ for d in RES:
         f"{OUT}/csv/prism_part2c_ratio_{d:g}A.csv", index=False, float_format="%.4g")
 w = son.assign(b_pct=100 * son.f)
 prism(w, "k", "e", "prism_part2c_occ_noise_lifetime", series="b_pct")
+r = on[on.f.isin([0.05, 0.1, 0.2, 0.3, 0.5])]
+r = r.assign(rep=r.groupby(["f", "k"]).seed.rank(method="first").astype(int))
+r = r.pivot_table(index="k", columns=["f", "rep"], values="e")
+r.columns = [f"b{100 * f:g}_rep{i}" for f, i in r.columns]
+r.index.name = "noise_level"
+r.to_csv(f"{OUT}/csv/prism_part2c_occ_noise_lifetime_reps.csv", float_format="%.4g")
 
 # numbers for the text
 print("2a lowest b with median lifetime error <= 10 %:",
