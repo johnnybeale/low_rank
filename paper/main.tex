@@ -214,6 +214,8 @@ The same data can be given to the analysis in several forms, each with its own r
 
 \textit{Error-free data.} Five inputs are compared: amplitude differences $\Delta F=|\Ftrig|-|\Fref|$ per reflection (reference $|\Fref|$, floor 0); intensity differences $\Delta I=\Itrig-\Iref$ (reference $\Iref$, floor 0); \FoFo{} maps computed from $\Delta F$ with reference phases (reference the dark map); and two inputs prepared with Xtrapol8 \cite{DeZitter2022}, at 1.5~\AA\ only. For the latter, each delay was processed against dark with Xtrapol8 1.2.9 (Phenix 1.21.1, CCP4 8.0), which gives an \FoFo{} map, extrapolated structure factors $\Fextr=\Fref+(\Ftrig-\Fref)/b$ over an occupancy scan ($b=0.05$--1.0), and an estimate of the occupancy by difference-map maximisation. Three steps were needed to use them in a kinetic analysis. Xtrapol8 rejects outlier reflections separately at each delay, so a common reflection set was used, dropping any reflection rejected at any delay (2,860 of 153,774). Extrapolated structure factors were computed with one common occupancy for every delay, the median of the Xtrapol8 estimates from 10~ns on, because a different $b$ at each delay breaks the linearity of the data in the populations. Each delay's $\Fextr$ was then rescaled to the dark data by a scale factor and a $B$ factor fitted per delay, because Xtrapol8 places each on its own scale. The input is then the map of $\Fextr-\Fref$ with reference phases. Because these maps are already extrapolated, the absolute maps are $\rhoref+\mathbf{a}_j$, \textit{i.e.} $b=1$; the default rule for $b$ is also run. The Xtrapol8 \FoFo{} maps were put on the scale of the dark map, and $b$ was fixed to the Xtrapol8 occupancy (0.2, the median over delays from 10~ns on, against a true occupancy of 0.3); for comparison, the analysis is also run with the default rule for $b$ and with $b=0.3$. \planned{By Eq.~(\ref{eq:half}), \FoFo{} maps behave as if the occupancy were $b/2$; state whether $b$ itself was intended here.}
 
+Without measurement errors, the residual of the global fit, from which $\sigma$ and hence the allowance of two standard deviations below the floor are estimated (\S\ref{sec:ckd}), contains only the small departure of amplitudes and intensities from linearity in the populations (0.6--1.7\% of the root-mean-square signal). With this allowance, the floor test rejects the true scheme for $\Delta F$ at 1.0~\AA\ and for $\Delta I$ at 1.0--2.0~\AA, and the correct lifetimes are placed on the wrong steps (lifetime error about 1200\%, 18\% of the molecules in the wrong state). For the error-free data, $\sigma$ was therefore set to at least 5\% of the root-mean-square signal, an order of magnitude below its value of 40--70\% with realistic measurement errors; with this minimum, every data type recovers the kinetics at every resolution, and the \FoFo{} maps are unchanged.
+
 \textit{Data with measurement errors.} Six inputs are computed from the same noisy data: \FoFo{} maps, the same maps with each reflection weighted (\qFoFo{}), $\Delta F$ and $\Delta I$, and $\Delta F$ and $\Delta I$ divided by their errors. The weight is
 \begin{equation}
 q_{hkl} = \left[1+\frac{\sigma^2(\Delta F)}{\langle\sigma^2(\Delta F)\rangle}+0.05\,\frac{\overline{\Delta F^2}}{\langle\overline{\Delta F^2}\rangle}\right]^{-1},
@@ -253,24 +255,26 @@ Each run is also summarised by two pooled errors, which combine all steps and al
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Choice of data-type}
+\subsection{Choice of data type}
 \label{sec:res-inputs}
 
 The same \carh{} series ($b=30\%$, 28 delays, 1.0--3.0~\AA{}) was used to analyse which is the most effective \gls{trmx} data type (\S\ref{sec:inputs}) for conveying kinetic information. The series was modelled with and without errors to facilitate the data-type comparison:
 
 \begin{itemize}
 	\item unweighted: \FoFo{} maps, amplitude differences $\Delta F=|\Ftrig|-|\Fref|$ and intensity differences $\Delta I=\Itrig-\Iref$;
-	\item weighted: \qFoFo{} maps, $\Delta F/\sigma(\Delta F)$ and $\Delta I/\sigma(\Delta I)$.
+	\item weighted: \qFoFo{} maps, $\Delta F/\sigma$ and $\Delta I/\sigma$.
 \end{itemize}
 
-Fig.~\ref{fig:inputs} summarises each lifetime error [Fig.~\ref{fig:inputs}(\textit{a, b})] and the fraction of molecules in the wrong state [Fig.~\ref{fig:inputs}(\textit{c, d})]; the populations, lifetimes and mechanism of every input and resolution are shown in \planned{Supplementary Figures S1--S30}. Among the unweighted inputs, the \FoFo{} maps give statistically significantly lower errors than the reciprocal space data-types [Fig.~\ref{fig:inputs}(\textit{a, c})]. A possible reason for this difference is that the Fourier transform helps to spread the measurement error of each reflection over the whole unit cell, whereas the structural change is concentrated at the cofactor. The analysis of the map around the cofactor, therefore, excludes most of the measurement error that $\Delta F$ and $\Delta I$ carry in full, and this improves the kinetic modelling.
+Without measurement errors, every data type recovers the kinetics at every resolution (Fig.~\ref{fig:si-errorfree}), with lifetime errors of 0.7--0.8\% for $\Delta I$, 1.1--1.4\% for \FoFo{} maps and 2.2--2.5\% for $\Delta F$. Therefore, the intensity differences initially appeared to be the most informative data type. However, using the intensity differences emphasises the strong reflections where the change is largest in absolute terms. However with realistic measurement errors, these are also the reflections with the largest absolute errors because $\sigma(I)$ grows with $I$, and the advantage of $\Delta I$ was lost (Fig.~\ref{fig:inputs}).
 
-For data with modelled errors and each reflection can be weighted by its measurement error, the kinetic modelling errors fall for every data type [Fig.~\ref{fig:inputs}(\textit{b, d})]. The weighting enable the reflections to be placed on a common scale. With this weighting, the gap between the real and reciprocal space data-type largely closes. No significant difference can now be detected between \qFoFo{} maps and $\Delta F/\sigma$. Despite this lack of separation, for the rest of this work, \qFoFo{} maps were used as the principal data-type. This decision was made in part from later analyses where under less favourable conditions with either low occupancy or high measurement error, the results from the \qFoFo{} map were more robust than from $\Delta F/\sigma$ (\S\ref{...}).
+Fig.~\ref{fig:inputs} summarises each lifetime error [Fig.~\ref{fig:inputs}(\textit{a, b})] and the fraction of molecules in the wrong state [Fig.~\ref{fig:inputs}(\textit{c, d})]; the populations, lifetimes and mechanism of every input and resolution are shown in \planned{Supplementary Figures S1--S30}. Among the unweighted inputs, the \FoFo{} maps give statistically significantly lower errors than the reciprocal-space data types [Fig.~\ref{fig:inputs}(\textit{a, c})]. A possible reason for this difference is that the Fourier transform helps to spread the measurement error of each reflection over the whole unit cell, whereas the structural change is concentrated at the cofactor. The analysis of the map around the cofactor, therefore, excludes most of the measurement error that $\Delta F$ and $\Delta I$ carry in full, and this improves the kinetic modelling.
+
+When each reflection of the data with modelled errors is weighted by its measurement error, the kinetic modelling errors fall for every data type [Fig.~\ref{fig:inputs}(\textit{b, d})]. The weighting enables the reflections to be placed on a common scale. With this weighting, the gap between the real- and reciprocal-space data types largely closes. No significant difference can now be detected between \qFoFo{} maps and $\Delta F/\sigma$. Despite this lack of separation, for the rest of this work, \qFoFo{} maps were used as the principal data type. This decision was made in part from later analyses where under less favourable conditions with either low occupancy or high measurement error, the results from the \qFoFo{} map were more robust than from $\Delta F/\sigma$ (\S\ref{...}).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/data-type_comp}
-	\caption{Assessing data-type in kinetic analysis of \gls{trmx} data. (\textit{a}) and (\textit{b}) Pooled step lifetime error. (\textit{c}) and (\textit{d}) Pooled percentage of molecules in the wrong state, averaged over delays. (\textit{a}) and (\textit{c}) Data modelled without errors. (\textit{b}) and (\textit{d}) Data modelled with errors. Points show the median of replicates and the interquartile range. Dotted lines indicate an error of 10\%.}
+	\caption{Assessing data type in kinetic analysis of \gls{trmx} data. (\textit{a}) and (\textit{b}) Pooled step lifetime error. (\textit{c}) and (\textit{d}) Pooled percentage of molecules in the wrong state, averaged over delays. (\textit{a}) and (\textit{c}) Unweighted data-types: \FoFo{}, $\Delta F$, and $\Delta I$. (\textit{b}) and (\textit{d}) Weighted data-types: \qFoFo{}, $\Delta F/\sigma$, and $\Delta I/\sigma$. Points show the median of replicates and the interquartile range. Dotted lines indicate an error of 10\%.}
 	\label{fig:inputs}
 \end{figure}
 
@@ -279,21 +283,25 @@ For data with modelled errors and each reflection can be weighted by its measure
 \subsection{Effect of occupancy and number of delays}
 \label{sec:res-occ-delays}
 
-To asses the effects of occupancy and the number of delays on the accuracy of the kinetic fit, each were varied at the five resolutions while the other parameter was held at 28 delays and $b=30\%$, respectively. Fig.~\ref{fig:occ-delays}(\textit{a, b}) show the pooled lifetime error and Fig.~\ref{fig:occ-delays}(\textit{c, d}) are examples of the recovered kinetic plots that show what a lifetime error of approximately 10 and $>150\%$ mean for the recovered kinetics.
+To assess the effects of occupancy and the number of delays on the accuracy of the kinetic fit, each was varied at the five resolutions while the other parameter was held at 28 delays and $b=30\%$, respectively. Fig.~\ref{fig:occ-delays}(\textit{a, b}) show the pooled lifetime error and Fig.~\ref{fig:occ-delays}(\textit{c, d}) are examples of the recovered kinetic plots that show what a lifetime error of approximately 10 and $>150\%$ mean for the recovered kinetics.
 
-The lowest occupancy at which the median lifetime error stays below 10\% is dependent upon the resolution of the data. At 1.5 and 2.0~\AA the 10\% error rubicon is crossed at an occupancy of 10\%. This threshold rises to 15\% at 1.0 and 2.5~\AA\ and 20\% at 3.0~\AA\ [Fig.~\ref{fig:occ-delays}(\textit{a})]. Below these occupancies the error rises steeply to 12--220\% at $b=5\%$. At every occupancy, 1.0~\AA\ gives larger errors than 1.5 and 2.0~\AA. This is a property of the $q$ weighting and not from the data. At 1.0~\AA, most reflections have measurement errors well below the mean, so that $q$ is close to one for nearly all of them and no longer distinguishes the good from the very good reflections. Weighting the same maps by $1/\sigma$ reduces the median lifetime error at 1.0~\AA\ ($b=30\%$, 28 delays) from 1.9 to 0.8\%, the level at 1.5~\AA, but leaves 1.5~\AA\ unchanged (\planned{Supplementary Table Sx}).
+The lowest occupancy at which the median lifetime error stays below 10\% is dependent upon the resolution of the data. At 1.5 and 2.0~\AA\ the 10\% error rubicon is crossed at an occupancy of 10\%. This threshold rises to 15\% at 1.0 and 2.5~\AA\ and 20\% at 3.0~\AA\ [Fig.~\ref{fig:occ-delays}(\textit{a})]. Below these occupancies the error rises steeply to 12--220\% at $b=5\%$. At every occupancy, 1.0~\AA\ gives larger errors than 1.5 and 2.0~\AA. This is a property of the $q$ weighting and not of the data. At 1.0~\AA, most reflections have measurement errors well below the mean, so that $q$ is close to one for nearly all of them and no longer distinguishes the good from the very good reflections. Weighting the same maps by $1/\sigma$ reduces the median lifetime error at 1.0~\AA\ ($b=30\%$, 28 delays) from 1.9 to 0.8\%, the level at 1.5~\AA, but leaves 1.5~\AA\ unchanged (\planned{Supplementary Table Sx}).
 
-The effect of the number of measured delays on the recovered kinetics follows at very similar pattern as the occupancy. With 6 delays, the analysis fails at every resolution with a lifetime error of 177\% [Fig.~\ref{fig:occ-delays}(\textit{b})]. Six delays are simply too few to recover sensible kinetics from a system with six states and is hardly surprising. The global fit has as many free parameters per map point (five exponentials and a constant) as there are delays so any set of lifetimes fits the data exactly, and the fitted lifetimes fall at the geometric means of adjacent delays whatever the data contain. The number of delays must, therefore, exceed the number of states. From 8 delays on, the median lifetime error is below 10\% at 1.0--2.5~\AA but 3.0~\AA\ needs about 20 delays.
+The effect of the number of measured delays on the recovered kinetics follows a very similar pattern as the occupancy. With 6 delays, the analysis fails at every resolution with a lifetime error of 177\% [Fig.~\ref{fig:occ-delays}(\textit{b})]. Six delays are simply too few to recover sensible kinetics from a system with six states, which is hardly surprising. The global fit has as many free parameters per map point (five exponentials and a constant) as there are delays, so any set of lifetimes fits the data exactly, and the fitted lifetimes fall at the geometric means of adjacent delays whatever the data contain. The number of delays must, therefore, exceed the number of states. From 8 delays on, the median lifetime error is below 10\% at 1.0--2.5~\AA, but 3.0~\AA\ needs about 20 delays.
 
 Fig.~\ref{fig:occ-delays}(\textit{c, d}) compares the recovered and true populations from two single replicates. Fig.~\ref{fig:occ-delays}(\textit{c}) shows a lifetime error of approximately 10\% (12\% error, 2.5~\AA, 8 delays). The recovered populations are almost indistinguishable from the truth and 2\% of the molecules are in the wrong state. Fig.~\ref{fig:occ-delays}(\textit{d}) gives a counter example with a clearly incorrect fit (173\% lifetime error, 3.0~\AA, $b=5\%$). Here, I3 persists for two decades too long and I4 almost disappears so that the recovered mechanism is wrong and 16\% of the molecules are in the wrong state.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/variable-tests}
-	\caption{Influence of occupancy and number of delays of kinetic fit accuracy. (\textit{a}) Pooled lifetime error against occupancy ($b$) and all with  28 delays. (\textit{b}) Pooled lifetime error against the number of delays and all using $b=30\%$. Points show the median of 10 replicates and the interquartile range. The 10\% error rubicon is shown. (\textit{c}) and (\textit{d}) Example kinetic fits from points in (\textit{a}) and (\textit{b}). The recovered and true population are shown with solid and dashed lines, respectively. (\textit{c}) shows a replicate with a lifetime error of 12\% (2.5~\AA, 8 delays, $b=30\%$; 2\% of molecules in the wrong state). (\textit{d}) shows a replicate with a lifetime error of 173\% (3.0~\AA, 28 delays, $b=5\%$; 16\% of molecules in the wrong state).
+	\caption{Influence of occupancy and number of delays on kinetic fit accuracy. (\textit{a}) Pooled lifetime error against occupancy ($b$) and all with 28 delays. (\textit{b}) Pooled lifetime error against the number of delays and all using $b=30\%$. Points show the median of 10 replicates and the interquartile range. The 10\% error rubicon is shown. (\textit{c}) and (\textit{d}) Example kinetic fits from points in (\textit{a}) and (\textit{b}). The recovered and true populations are shown with solid and dashed lines, respectively. (\textit{c}) shows a replicate with a lifetime error of 12\% (2.5~\AA, 8 delays, $b=30\%$; 2\% of molecules in the wrong state). (\textit{d}) shows a replicate with a lifetime error of 173\% (3.0~\AA, 28 delays, $b=5\%$; 16\% of molecules in the wrong state).
 	}
 	\label{fig:occ-delays}
 \end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -333,5 +341,24 @@ Code, stored results and figure data are in the project repository. \planned{Rep
 
 \bibliographystyle{tfq}
 \bibliography{refs}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\clearpage
+\section*{Supplementary information}
+\label{sec:si}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{table}{0}
+\renewcommand{\thetable}{S\arabic{table}}
+
+\subsection*{Data types without measurement errors}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/sup-error-free-dtypes}
+	\caption{Data types without measurement errors, \carh{}, $b=30\%$, 28 delays (\S\ref{sec:res-inputs}). (\textit{a}) Pooled step lifetime error. (\textit{b}) Pooled percentage of molecules in the wrong state. \FoFo{} maps, $\Delta F$ and $\Delta I$ data type analyses are shown without modelled measurement errors every so every $\sigma$ equals one and the weighted data types are identical to the unweighted ones. Each point is a single run since without measurement errors the simulation is deterministic. Dotted lines indicate an error of 10\%.}
+	\label{fig:si-errorfree}
+\end{figure}
 
 \end{document}

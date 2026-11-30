@@ -1,0 +1,113 @@
+{
+ "d": 1.0,
+ "runs": [
+  {
+   "input": "fofo",
+   "eps": 0.05,
+   "sigma": 0.0007909853011369705,
+   "sigma_rel": 0.05,
+   "lifetime_err_pct": 1.094165237024014,
+   "wrong_state_pct": 0.1542104431694531,
+   "alpha": 0.15972002987343423
+  },
+  {
+   "input": "fofo",
+   "eps": 0.1,
+   "sigma": 0.001581970602273941,
+   "sigma_rel": 0.1,
+   "lifetime_err_pct": 1.094165237024014,
+   "wrong_state_pct": 0.1542104431694531,
+   "alpha": 0.15861321243652232
+  },
+  {
+   "input": "fofo",
+   "eps": 0.2,
+   "sigma": 0.003163941204547882,
+   "sigma_rel": 0.2,
+   "lifetime_err_pct": 1.094165237024014,
+   "wrong_state_pct": 0.1542104431694531,
+   "alpha": 0.1567872481415766
+  },
+  {
+   "input": "fofo",
+   "eps": 0.3,
+   "sigma": 0.004745911806821823,
+   "sigma_rel": 0.3,
+   "lifetime_err_pct": 1.094165237024014,
+   "wrong_state_pct": 0.1542104431694531,
+   "alpha": 0.1550768595847874
+  },
+  {
+   "input": "dF",
+   "eps": 0.05,
+   "sigma": 0.2295582703137142,
+   "sigma_rel": 0.05,
+   "lifetime_err_pct": 2.1978747629820994,
+   "wrong_state_pct": 0.24654276638328637,
+   "alpha": 1.6679121058129374
+  },
+  {
+   "input": "dF",
+   "eps": 0.1,
+   "sigma": 0.4591165406274284,
+   "sigma_rel": 0.1,
+   "lifetime_err_pct": 2.1978747629820994,
+   "wrong_state_pct": 0.24654276638328637,
+   "alpha": 1.6297219517125525
+  },
+  {
+   "input": "dF",
+   "eps": 0.2,
+   "sigma": 0.9182330812548568,
+   "sigma_rel": 0.2,
+   "lifetime_err_pct": 2.1978747629820994,
+   "wrong_state_pct": 0.24654276638328637,
+   "alpha": 1.561093383991385
+  },
+  {
+   "input": "dF",
+   "eps": 0.3,
+   "sigma": 1.3773496218822852,
+   "sigma_rel": 0.3,
+   "lifetime_err_pct": 2.1978747629820994,
+   "wrong_state_pct": 0.24654276638328637,
+   "alpha": 1.5169183617465134
+  },
+  {
+   "input": "dI",
+   "eps": 0.05,
+   "sigma": 253.4275588241636,
+   "sigma_rel": 0.05,
+   "lifetime_err_pct": 0.7015042189280285,
+   "wrong_state_pct": 0.09384654813334532,
+   "alpha": 0.9965144111655115
+  },
+  {
+   "input": "dI",
+   "eps": 0.1,
+   "sigma": 506.8551176483272,
+   "sigma_rel": 0.1,
+   "lifetime_err_pct": 0.7015042189280285,
+   "wrong_state_pct": 0.09384654813334532,
+   "alpha": 0.9903773592090006
+  },
+  {
+   "input": "dI",
+   "eps": 0.2,
+   "sigma": 1013.7102352966544,
+   "sigma_rel": 0.2,
+   "lifetime_err_pct": 0.7015042189280285,
+   "wrong_state_pct": 0.09384654813334532,
+   "alpha": 0.9781032552959787
+  },
+  {
+   "input": "dI",
+   "eps": 0.3,
+   "sigma": 1520.5653529449814,
+   "sigma_rel": 0.3,
+   "lifetime_err_pct": 0.7015042189280285,
+   "wrong_state_pct": 0.09384654813334532,
+   "alpha": 0.9658291513829572
+  }
+ ]
+}
