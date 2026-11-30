@@ -224,6 +224,7 @@ the form used by Ursby and Bourgeois \cite{Ursby1997} and by the $q$-weighted \F
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Experiment design}
+\label{sec:design}
 
 The design grids use \qFoFo{} maps, with $\Delta F/\sigma$ run alongside for comparison, and ten noisy replicates at each point; the occupancy and delay grids also have an error-free reference. Each of the following is varied against the five resolutions, with the others held at $b=30\%$, 28 delays and $\nl=1$:
 \begin{itemize}
@@ -250,6 +251,8 @@ Each run is also summarised by two pooled errors, which combine all steps and al
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Results}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Choice of data-type}
 \label{sec:res-inputs}
 
@@ -271,6 +274,30 @@ For data with modelled errors and each reflection can be weighted by its measure
 	\label{fig:inputs}
 \end{figure}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{Effect of occupancy and number of delays}
+\label{sec:res-occ-delays}
+
+To asses the effects of occupancy and the number of delays on the accuracy of the kinetic fit, each were varied at the five resolutions while the other parameter was held at 28 delays and $b=30\%$, respectively. Fig.~\ref{fig:occ-delays}(\textit{a, b}) show the pooled lifetime error and Fig.~\ref{fig:occ-delays}(\textit{c, d}) are examples of the recovered kinetic plots that show what a lifetime error of approximately 10 and $>150\%$ mean for the recovered kinetics.
+
+The lowest occupancy at which the median lifetime error stays below 10\% is dependent upon the resolution of the data. At 1.5 and 2.0~\AA the 10\% error rubicon is crossed at an occupancy of 10\%. This threshold rises to 15\% at 1.0 and 2.5~\AA\ and 20\% at 3.0~\AA\ [Fig.~\ref{fig:occ-delays}(\textit{a})]. Below these occupancies the error rises steeply to 12--220\% at $b=5\%$. At every occupancy, 1.0~\AA\ gives larger errors than 1.5 and 2.0~\AA. This is a property of the $q$ weighting and not from the data. At 1.0~\AA, most reflections have measurement errors well below the mean, so that $q$ is close to one for nearly all of them and no longer distinguishes the good from the very good reflections. Weighting the same maps by $1/\sigma$ reduces the median lifetime error at 1.0~\AA\ ($b=30\%$, 28 delays) from 1.9 to 0.8\%, the level at 1.5~\AA, but leaves 1.5~\AA\ unchanged (\planned{Supplementary Table Sx}).
+
+The effect of the number of measured delays on the recovered kinetics follows at very similar pattern as the occupancy. With 6 delays, the analysis fails at every resolution with a lifetime error of 177\% [Fig.~\ref{fig:occ-delays}(\textit{b})]. Six delays are simply too few to recover sensible kinetics from a system with six states and is hardly surprising. The global fit has as many free parameters per map point (five exponentials and a constant) as there are delays so any set of lifetimes fits the data exactly, and the fitted lifetimes fall at the geometric means of adjacent delays whatever the data contain. The number of delays must, therefore, exceed the number of states. From 8 delays on, the median lifetime error is below 10\% at 1.0--2.5~\AA but 3.0~\AA\ needs about 20 delays.
+
+Fig.~\ref{fig:occ-delays}(\textit{c, d}) compares the recovered and true populations from two single replicates. Fig.~\ref{fig:occ-delays}(\textit{c}) shows a lifetime error of approximately 10\% (12\% error, 2.5~\AA, 8 delays). The recovered populations are almost indistinguishable from the truth and 2\% of the molecules are in the wrong state. Fig.~\ref{fig:occ-delays}(\textit{d}) gives a counter example with a clearly incorrect fit (173\% lifetime error, 3.0~\AA, $b=5\%$). Here, I3 persists for two decades too long and I4 almost disappears so that the recovered mechanism is wrong and 16\% of the molecules are in the wrong state.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/variable-tests}
+	\caption{Influence of occupancy and number of delays of kinetic fit accuracy. (\textit{a}) Pooled lifetime error against occupancy ($b$) and all with  28 delays. (\textit{b}) Pooled lifetime error against the number of delays and all using $b=30\%$. Points show the median of 10 replicates and the interquartile range. The 10\% error rubicon is shown. (\textit{c}) and (\textit{d}) Example kinetic fits from points in (\textit{a}) and (\textit{b}). The recovered and true population are shown with solid and dashed lines, respectively. (\textit{c}) shows a replicate with a lifetime error of 12\% (2.5~\AA, 8 delays, $b=30\%$; 2\% of molecules in the wrong state). (\textit{d}) shows a replicate with a lifetime error of 173\% (3.0~\AA, 28 delays, $b=5\%$; 16\% of molecules in the wrong state).
+	}
+	\label{fig:occ-delays}
+\end{figure}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \section{Discussion}
 
 % Kept from the old Discussion: extrapolation and Fo-Fo theory (eq:half is referenced in the Methods)
