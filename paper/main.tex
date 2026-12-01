@@ -16,8 +16,7 @@
 \newacronym{xfel}{XFEL}{X-ray free electron laser}%\gls{ta}
 \newacronym{ckd}{CKD}{constrained kinetic decomposition}%\gls{ckd}
 \newacronym{pdb}{PDB}{protein data bank}%\gls{pdb}
-
-
+\newacronym{snr}{SNR}{signal-to-noise ratio}%\gls{snr}
 
 % Items still to be supplied or run. Remove this macro's uses before submission.
 \newcommand{\planned}[1]{\textcolor{red}{[#1]}}
@@ -305,9 +304,52 @@ Fig.~\ref{fig:occ-delays}(\textit{c, d}) compares the recovered and true populat
 \subsection{Feasibility of a kinetic analysis during a trMX beamtime}
 \label{sec:feasibility}
 
-\S~\ref{sec:res-inputs} and \ref{sec:res-occ-delays} showed that, given a reasonable triggered state occupancy and number of delay samples, time-resolved data are compatible a kinetic-fit style analysis and so the propensity exists to extract population and lifetime information directly from time-resolved crystallography data. However, it is important to recognise that the modelling to this point has been favourable to this outcome. The \gls{carh} series is ideal, with distinct intermediates at logarithmic intervals. The number of delays in Fig~\ref{fig:occ-delays}(\textit{a}) and (\textit{b}) were 28 and 30\%, respectively; both high estimates, likely to give successful outcomes and unlikely to represent a real experiment during a real beamtime.
+\S~\ref{sec:res-inputs} and \ref{sec:res-occ-delays} showed that, given a reasonable triggered state occupancy and number of delay samples, time-resolved data are compatible a kinetic-fit style analysis and so the propensity exists to extract population and lifetime information directly from time-resolved crystallography data. However, it is important to recognise that the modelling to this point has been favourable to this outcome. The \carh{} series is ideal, with distinct intermediates at logarithmic intervals. The number of delays in Fig~\ref{fig:occ-delays}(\textit{a}) and (\textit{b}) were 28 and 30\%, respectively; both high estimates, likely to give successful outcomes and unlikely to represent a real experiment during a real beamtime.
 
-To try and answer this question, two final variables need to be considered. 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/scheme_riso_vs_fit}
+	\caption{The same three days of beamtime split over 10, 20 or 30 delays (Table~\ref{tab:beamtime}). (\textit{a}) Populations of the \carh{} scheme (top) and the delays of each beamtime scheme, logarithmically spaced from 0.1~ns to 0.1~s (left). The 2.6 million indexed patterns are divided equally between a pooled dark and the light, and the light equally between the delays (right). (\textit{b}) Quality of each dataset against the success of the kinetic analysis. The x-axis gives the ratio of the light-minus-dark $R_{\mathrm{iso}}$ at one delay ($F_{\mathrm{trig}}$ against $F_{\mathrm{ref}}$) to the $R_{\mathrm{iso}}$ between a dark dataset of the same size and the pooled dark ($F_{\mathrm{ref}}$ against $F_{\mathrm{ref}}$), \textit{i.e.} of the measurement errors alone; a ratio of one means no detectable signal. Each line connects one sample (colour, resolution; filled symbols, $b=20\%$; open symbols, $b=30\%$) at 30, 20 and 10 delays from left to right. Points show the median pooled lifetime error of 10 replicates, and error bars the interquartile range.}
+	\label{fig:riso-fit}
+\end{figure}
+
+To try and answer the question of whether how the data for such an analysis could genuinely be collected, two final variables need to be considered: the measurement errors of real serial data and a beamtime of finite length. These two factors are, unfortunately, set against one another. To reduce the measurement errors of an experiment and increase the \gls{snr}, more data need to be collected. More time spent collecting data at one time delay to increase the \gls{snr} is time that cannot be spent at the next time delay doing the same thing. Therefore, it will unfortunately be necessary to pay a data quality premium when moving between a small number of highly redundant, low-noise datasets centred upon the intermediates to a logarithmic sample of the reaction time window.
+
+To try and find general rules of thumb that might facilitate future experiments should they wish to try this, the following experimental scenario was constructed (Table~\ref{tab:beamtime}). The same simulated \carh{} reaction was used, however, the modelling of errors was changed to observe the effects from the degradation of the counting statistics that would occur as a function of the reduction of number of indexed imaged per measurement point. 
+
+\begin{table}
+	\tbl{Typical \gls{trmx} beamtime parameters}
+{\begin{tabular}{ll} \toprule
+	\textbf{Variable} & \textbf{Value} \\
+\midrule
+Beamtime 			& 72~hr (3 days) \\
+Repetition rate 			& 100~Hz  \\
+Indexed patterns 		& 36,000 per hour $\rightarrow$ 2.6 million in total \\
+Light:Dark ratio			& 1:1, 50\% of patterns, split equally over the delays \\
+\bottomrule
+\end{tabular}}
+	\label{tab:beamtime}
+\end{table}
+
+
+
+Fig.~\ref{fig:riso-fit} highlights this 
+
+
+Both were set from a test experiment on \carh{} (200~nJ, 10~ns; 32,000--38,000 indexed crystals per dataset, $P2_12_12_1$, 2.5~\AA). Between two halves of the same dataset, of about 16,000 crystals each, $R_{\mathrm{iso}}$ was 15.1, 12.6 and 9.5\% to 2.5, 3.0 and 4.0~\AA. The simulated data reproduce these values when every $\sigma$ of the donor errors is multiplied by four (15.4, 12.9 and 10.4\%), so the donor errors of \S\ref{sec:res-inputs} and \ref{sec:res-occ-delays} correspond to about 250,000 crystals of this sample. The two halves differ by no more than counting statistics predict, so no systematic error was added for a dark measured interleaved with the light. Xtrapol8 estimated an occupancy of 25--30\% from the 10~ns data, and the light-minus-dark $R_{\mathrm{iso}}$ simulated at $b=25\%$ (13.4, 10.3 and 8.1\%) matches that measured (12.8, 9.8 and 7.1\%). The simulated structural signal is, therefore, realistic, while the measurement errors of the earlier sections were optimistic.
+
+A beamtime of three days at 36,000 indexed patterns per hour gives 2.6 million patterns. Half were assigned to a single pooled dark and the remainder split over 10, 20 or 30 delays, so that each delay received 130,000, 65,000 or 43,000 patterns [Fig.~\ref{fig:decision}(\textit{a})]. Under these conditions, occupancy and resolution decide whether a kinetic analysis succeeds [Fig.~\ref{fig:decision}(\textit{b--d})]. With 30 delays, the median lifetime error at 1.5~\AA\ is 3.3\% at $b=20\%$ and 11\% at $b=10\%$. At 2.0~\AA\ the 10\% rubicon is crossed at $b=20\%$, at 2.5~\AA\ only at $b=30\%$, and at 3.0~\AA\ the error remains 17\% even at $b=30\%$. At $b=5\%$ the analysis fails at every resolution, with errors above 100\%. The \carh{} test itself (2.5~\AA, $b\approx30\%$) lies on this boundary, with a median lifetime error of 10\% and every replicate within 25\%.
+
+Splitting the beamtime over more delays lowers the quality of each individual dataset. The ratio of the light-minus-dark $R_{\mathrm{iso}}$ at one delay to that of the measurement errors alone falls, at 1.5~\AA\ and $b=30\%$, from 1.65 with 10 delays to 1.35 with 30 (Fig.~\ref{fig:riso-fit}), so that each of the 30 datasets on its own appears only modestly above the noise. The kinetic analysis, however, does not suffer: the median lifetime error falls from 3.7 to 2.1\%, and at 3.0~\AA\ from 35 to 17\% as the ratio falls from 1.43 to 1.22. Across all resolutions at $b=20$ and 30\%, more delays never make the kinetics clearly worse and usually make them better, and the occasional rise (2.5~\AA, $b=20\%$; 3.0~\AA, $b=20\%$) lies within the scatter of the replicates. Because the kinetic fit uses all delays together, the information lost at each delay is recovered across the series, and a dataset that would be judged too weak to interpret as a snapshot still contributes to the kinetics. Where the signal is too weak overall ($b=5\%$, ratios of 1.02--1.04), no division of the beamtime succeeds.
+
+When the kinetics cannot be recovered, the same beamtime is better spent on snapshots at the expected maxima of the intermediates, which requires that their lifetimes be known, \textit{e.g.} from \gls{ta} spectroscopy (\S\ref{sec:intro}). At 2.5~\AA\ and $b=10\%$, five such snapshots give maps of the intermediates with a median correlation coefficient of 0.66 with the true maps and a single snapshot with the whole beamtime 0.81, compared with 0.51 for the states recovered from 30 delays (\planned{Supplementary Figure Sx}). When occupancy and resolution allow a kinetic analysis, the maps from the series are nearly as good as the snapshots (0.86 and 0.92 at $b=30\%$), and the lifetimes and mechanism come in addition.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/decision-grid}
+	\caption{\planned{Draft, to be remade in Prism.} Kinetic analysis within three days of beamtime, with measurement errors calibrated to a \carh{} test experiment. (\textit{a}) The 2.6 million indexed patterns (36,000 per hour) are divided equally between a pooled dark and the light, and the light is split over 10, 20 or 30 delays, logarithmically spaced from 0.1~ns to 0.1~s; the populations of the \carh{} scheme are shown above. (\textit{b--d}) Median pooled lifetime error of 10 replicates against resolution and occupancy ($b$) for 10, 20 and 30 delays. The smaller number in each cell is the ratio of the light-minus-dark $R_{\mathrm{iso}}$ at one delay to that of the measurement errors alone. Errors of 1000\% and above are marked as failed.}
+	\label{fig:decision}
+\end{figure}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
