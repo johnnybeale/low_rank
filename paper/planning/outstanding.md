@@ -71,7 +71,16 @@ and Keynote. The Prism tables are in `paper/planning/drafts/csv/`.
   - competing interests;
   - AI-use statement (check the journal policy);
   - funding.
-- **References:** check the bibliography once the Discussion is written.
+- **References (TJ, please check):** go through every citation in `main.tex` and the `.bib` file:
+  - each reference supports the statement it is cited for;
+  - authors, year, journal, volume, pages and DOI are correct;
+  - undefined keys are fixed (currently `gemmi`);
+  - `.bib` entries that are never cited are removed;
+  - key work is not missing (e.g. Xtrapol8, SVD/kinetic analyses of time-resolved crystallography, serial crystallography
+    error statistics);
+  - the format follows the Philosophical Magazine style.
+
+  Repeat the check once the Discussion is written.
 
 ## SI
 - **To make:**
