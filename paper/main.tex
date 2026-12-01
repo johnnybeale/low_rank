@@ -184,73 +184,81 @@ The rates are fixed by the global fit before the constraints are applied. The co
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Test system: \carh{} structures and kinetic model}
 
-The test system was built from the structures of the cobalamin-binding domain of the \carh{} photoreceptor CarH \cite{RiosSantacruz2026}: the dark (\gls{pdb} 9S06) and five intermediates, hereafter in this manuscript assigned to I1--I5 (9S08, 10~ns; 9S09, 300~ns; 9S0A, 100~$\mu$s; 9S0B, 3~ms; 9S0J, 10~ms). The kinetics of I1--I5 have been completely invented for the tests and bear no relation to the kinetics of the real receptor. A fraction $b$ of the molecules were triggered at $t=0$ and the rest stay dark. Triggered molecules pass sequentially from dark through I1--I5 with no return to dark within the time window. I1 forms with a lifetime of 1~ns and the lifetime of each later intermediate is approximately an order of magnitude after this: 54.8~ns, 5.48~$\mu$s, 548~$\mu$s and 5.48~ms). Successive lifetimes are, therefore, about two decades apart and makes them favourable to resolve.
+The test system was built from the structures of the cobalamin-binding domain of the \carh{} photoreceptor CarH \cite{RiosSantacruz2026}: the dark (\gls{pdb} 9S06) and five intermediates, hereafter in this manuscript assigned to I1--I5 (9S08, 10~ns; 9S09, 300~ns; 9S0A, 100~$\mu$s; 9S0B, 3~ms; 9S0J, 10~ms). The kinetics of I1--I5 were invented for the tests and bore no relation to the kinetics of the real receptor. A fraction $b$ of the molecules were triggered at $t=0$ and the rest stayed dark. Triggered molecules passed sequentially from dark through I1--I5 with no return to dark within the time window. I1 formed with a lifetime of 1~ns and the lifetime of each later intermediate was approximately an order of magnitude after this: 54.8~ns, 5.48~$\mu$s, 548~$\mu$s and 5.48~ms). Successive lifetimes were, therefore, about two decades apart and makes them favourable to resolve.
 
-Simulations use cleaned models which are identical to dark except for the cofactors and those residues within 8~\AA\ of the cofactor. These are the only residues that move within the crystal by more than 0.75~\AA\ RMS in the four chains (15--17 residues per intermediate). Structure factors at each delay are population-weighted sums of the complex structure factors of the states, computed with \cite{gemmi} \cite{Wojdyr2022}.
+Simulations used cleaned models which were identical to dark except for the cofactors and those residues within 8~\AA\ of the cofactor. These were the only residues that moved within the crystal by more than 0.75~\AA\ RMS in the four chains (15--17 residues per intermediate). Structure factors at each delay were population-weighted sums of the complex structure factors of the states, computed with \cite{gemmi} \cite{Wojdyr2022}.
+
+\planned{Figure showing CarH structures with different atomic motions}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Measurement errors}
 \label{sec:errors}
 
-For each target resolution ($d=1.0$, 1.5, 2.0, 2.5 and 3.0~\AA), three `error-donor' datasets were chosen from the \gls{pdb}. These donors were crystal structures with 2,500--15,000 protein atoms whose overall and outer-shell $\langle I/\sigma\rangle$ and mean $B$ factor were close to the \gls{pdb} medians at the given $d$. Donors were also required to have deposited intensities with at least 2\% of them negative so that weak reflections had not been truncated. The donors are listed in Supplementary Table~\ref{tab:donors}.
-
-The errors were transferred in a `Wilson-normalised' form. Each donor reflection is described by its relative resolution, $u=s^2/s^2_{\max}$ with $s=1/d$, by its normalised intensity $E^2=I/\langle I\rangle$ and by its normalised error $\sigma(I)/\langle I\rangle$, where $\langle I\rangle$ is the mean intensity in its shell of $u$ (20 shells). A simulated reflection takes the normalised error of a donor reflection in the same shell and at the same intensity rank within the shell, chosen at random among the 24 donor reflections nearest in rank, and this error is rescaled by the shell mean of the simulated data. The donor's $\langle I/\sigma\rangle$ in each shell, the dependence of its errors on intensity and its resolution limit therefore carry over, with no fitted error terms. The choice of donor reflection is made once, from the error-free dark intensities, and kept for every dataset of the series, so the dark and light data of one reflection have consistent errors.
-
-The simulated crystal at resolution $d$ is a \emph{\gls{pdb}-median crystal}: the $B$ factor of every atom is shifted so that the mean $B$ equals the \gls{pdb} median at $d$. Intensities are measured as $I_{\mathrm{obs}}=I+\sigma(I)\,N(0,1)$ and converted to amplitudes and their errors by the French--Wilson procedure \cite{French1978}. The simulated dark datasets reproduce the donors' overall $\langle I/\sigma\rangle$ to within 3\% for 13 of the 15 donors and 12\% for all, the outer-shell $\langle I/\sigma\rangle$ to within 25\%, and their fraction of negative intensities. The dark dataset is measured once per series, so its noise is shared by every difference, and each delay is measured independently. Replicates cycle through the three donors at each resolution.
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Inputs to the analysis}
-\label{sec:inputs}
+\subsubsection{Errors from deposited datasets}
+\label{sec:errors-pdb}
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsubsection{Error-free data}
+For each target resolution ($d=1.0$, 1.5, 2.0, 2.5 and 3.0~\AA), three error-donor datasets were chosen from the \gls{pdb}. These were crystal structures with 2,500--15,000 protein atoms whose overall and outer-shell $\langle I/\sigma\rangle$ and mean $B$ factor were close to the \gls{pdb} medians at $d$, and with at least 2\% of their deposited intensities negative, so that weak reflections had not been truncated. The donors are listed in Supplementary Table~\ref{tab:donors}.
 
-Three data types were compared using error-free, `perfect' data: amplitude differences $\Delta \mathrm{F}=|\mathrm{F}_\mathrm{TC}|-|\mathrm{F}_\mathrm{ref}|$ per reflection (reference $|\Fref|$, floor 0); intensity differences $\Delta I=\Itrig-\Iref$ (reference $\Iref$, floor 0); \FoFo{} maps computed from $\Delta F$ with reference phases (reference the dark map); and two inputs prepared with Xtrapol8 \cite{DeZitter2022}, at 1.5~\AA\ only. For the latter, each delay was processed against dark with Xtrapol8 1.2.9 (Phenix 1.21.1, CCP4 8.0), which gives an \FoFo{} map, extrapolated structure factors $\Fextr=\Fref+(\Ftrig-\Fref)/b$ over an occupancy scan ($b=0.05$--1.0), and an estimate of the occupancy by difference-map maximisation. Three steps were needed to use them in a kinetic analysis. Xtrapol8 rejects outlier reflections separately at each delay, so a common reflection set was used, dropping any reflection rejected at any delay (2,860 of 153,774). Extrapolated structure factors were computed with one common occupancy for every delay, the median of the Xtrapol8 estimates from 10~ns on, because a different $b$ at each delay breaks the linearity of the data in the populations. Each delay's $\Fextr$ was then rescaled to the dark data by a scale factor and a $B$ factor fitted per delay, because Xtrapol8 places each on its own scale. The input is then the map of $\Fextr-\Fref$ with reference phases. Because these maps are already extrapolated, the absolute maps are $\rhoref+\mathbf{a}_j$, \textit{i.e.} $b=1$; the default rule for $b$ is also run. The Xtrapol8 \FoFo{} maps were put on the scale of the dark map, and $b$ was fixed to the Xtrapol8 occupancy (0.2, the median over delays from 10~ns on, against a true occupancy of 0.3); for comparison, the analysis is also run with the default rule for $b$ and with $b=0.3$. \planned{By Eq.~(\ref{eq:half}), \FoFo{} maps behave as if the occupancy were $b/2$; state whether $b$ itself was intended here.}
-
-Without measurement errors, the residual of the global fit, from which $\sigma$ and hence the allowance of two standard deviations below the floor are estimated (\S\ref{sec:ckd}), contains only the small departure of amplitudes and intensities from linearity in the populations (0.6--1.7\% of the root-mean-square signal). With this allowance, the floor test rejects the true scheme for $\Delta F$ at 1.0~\AA\ and for $\Delta I$ at 1.0--2.0~\AA, and the correct lifetimes are placed on the wrong steps (lifetime error about 1200\%, 18\% of the molecules in the wrong state). For the error-free data, $\sigma$ was therefore set to at least 5\% of the root-mean-square signal, an order of magnitude below its value of 40--70\% with realistic measurement errors; with this minimum, every data type recovers the kinetics at every resolution, and the \FoFo{} maps are unchanged.
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsubsection{Data with measurement errors.} 
-
-Six inputs are computed from the same noisy data: \FoFo{} maps, the same maps with each reflection weighted (\qFoFo{}), $\Delta F$ and $\Delta I$, and $\Delta F$ and $\Delta I$ divided by their errors. The weight was:
+The errors were transferred relative to the mean intensity of each resolution shell. Every donor reflection was placed in one of 20 shells of $u=s^2/s^2_{\max}$, with $s=1/d$, and its error expressed as
 
 \begin{equation}
-q_{hkl} = \left[1+\frac{\sigma^2(\Delta F)}{\langle\sigma^2(\Delta F)\rangle}+0.05\,\frac{\overline{\Delta F^2}}{\langle\overline{\Delta F^2}\rangle}\right]^{-1},
-\label{eq:qweight}
+\epsilon=\frac{\sigma(I)}{\langle I\rangle_{\mathrm{shell}}}.
+\label{eq:eps}
 \end{equation}
 
-the form used by Ursby and Bourgeois \cite{Ursby1997} and by the $q$-weighted \FoFo{} maps of Xtrapol8 \cite{DeZitter2022}. Here $\sigma^2(\Delta F)=\sigma^2(\Fref)+\overline{\sigma^2(\Ftrig)}$, the bar is an average over delays and the angle brackets an average over reflections. Unlike a weight computed separately for each dataset, $q_{hkl}$ is the same at every delay, so the weighted maps remain linear in the populations. Each input is analysed at the five resolutions, with ten noisy replicates and the error-free reference.
+A simulated reflection took $\epsilon$ from a donor reflection in the same shell and of similar intensity rank within that shell (chosen at random among the 24 nearest in rank), and its error was
+
+\begin{equation}
+\sigma(I)=\epsilon\,\langle I_{\mathrm{sim}}\rangle_{\mathrm{shell}}.
+\label{eq:sigma}
+\end{equation}
+
+The donor's $\langle I/\sigma\rangle$ in each shell, the dependence of its errors on intensity and its resolution limit were, therefore, carried over. The donor reflection was chosen once, from the error-free dark intensities, and kept for every dataset of a series. Before the transfer, the $B$ factor of every atom of the simulated crystal was shifted so that its mean equalled the \gls{pdb} median at $d$. Measured intensities were
+
+\begin{equation}
+I_{\mathrm{obs}}=I+\sigma(I)\,N(0,1),
+\label{eq:iobs}
+\end{equation}
+
+and converted to amplitudes and their errors by French--Wilson scaling \cite{French1978}. The simulated dark datasets reproduced the donors' overall $\langle I/\sigma\rangle$ to within 3\% for 13 of the 15 donors and 12\% for all, the outer-shell $\langle I/\sigma\rangle$ to within 25\%, and their fraction of negative intensities. The dark dataset was measured once per series, so its errors were shared by every difference and each delay was measured independently. Replicates cycled through the three donors at each resolution.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\subsection{Experiment design}
-\label{sec:design}
+\subsubsection{Counting errors in a fixed beamtime}
+\label{sec:errors-counting}
 
-The design grids used the \qFoFo{} maps, with $\Delta F/\sigma$ run alongside for comparison, and ten noisy replicates at each point; the occupancy and delay grids also have an error-free reference. Each of the following is varied against the five resolutions, with the others held at $b=30\%$, 28 delays and $\nl=1$:
+For the three-day beamtime (\S\ref{sec:feasibility}), the errors depended on the number of indexed patterns $n$ in each dataset. Every $\sigma(I)$ of Eq.~(\ref{eq:sigma}) was multiplied by
 
-\begin{itemize}
-	\item occupancy $b=5$, 10, 15, 20, 30 and 50\%;
-	\item 6, 8, 10, 14, 20, 28 and 40 delays;
-	\item noise level $\nl=0.5$, 1, 2, 3, 4, 6 and 8, where every $\sigma$ is multiplied by $\nl$, which corresponds to about $\nl^2$ times fewer photons. The noise draws of each replicate are kept and only scaled, so different noise levels are directly comparable.
-\end{itemize}
+\begin{equation}
+k(n)=k_0\left(\frac{n_0}{n}\right)^{1/2},
+\label{eq:kn}
+\end{equation}
 
-Occupancy is also varied against noise level at 2.0~\AA\ ($b=5$--50\%, $\nl=0.5$--8). Occupancies above 50\% are not considered, because amplitude differences then stop being linear in the populations (Eq.~(\ref{eq:half})).
-Data quality is reported in three ways, so that the results can be compared with measured data: the light-minus-dark $\Riso=\sum|\Fa{trig}-\Fa{ref}|/\sum\Fa{ref}$ of the error-free data at the delay of largest change (the signal); the same statistic between two independent dark measurements (the noise); and the total signal-to-noise $\chi=\big[\sum_{t,hkl}\Delta I^2/(\sigma^2(\Iref)+\sigma^2(\Itrig))\big]^{1/2}$.
-
-\textit{Fixed beamtime.} At a fixed total number of diffraction patterns $N_{\mathrm{p}}$, measured as dark and light in equal parts, more delays leave fewer patterns for each. For $N$ delays this is simulated as noise levels $\nl=\sqrt{2N/N_{\mathrm{p}}}$ for each delay and $\nl_{\mathrm{dark}}=\sqrt{2/N_{\mathrm{p}}}$ for the dark, with $N_{\mathrm{p}}$ in units of the patterns of one reference dataset, the dataset of donor quality ($\nl=1$). The budget is varied over $N_{\mathrm{p}}=4$, 8, 16, 32, 64, 128 and 256 and the number of delays over 8, 10, 14, 20, 28, 40, 60 and 80, at each of the five resolutions, with $b=30\%$ and ten noisy replicates per point.
-
-\textit{Three-day beamtime.} The measurement errors of the three-day beamtime (\S\ref{sec:feasibility}) were set from a test experiment on \carh{} (200~nJ, 10~ns; 32,000--38,000 indexed crystals per dataset, $P2_12_12_1$, 2.5~\AA). Between two halves of the same dataset, of about 16,000 crystals each, \Riso{} was 15.1, 12.6 and 9.5\% to 2.5, 3.0 and 4.0~\AA. The simulated data reproduce these values when every $\sigma$ of the donor errors is multiplied by four (15.4, 12.9 and 10.4\%), so the donor errors of \S\ref{sec:res-inputs} and \ref{sec:res-occ-delays} correspond to about 250,000 crystals of this sample. The two halves differ by no more than counting statistics predict, so no systematic error was added for a dark measured interleaved with the light. Xtrapol8 estimated an occupancy of 25--30\% from the 10~ns data, and the light-minus-dark \Riso{} simulated at $b=25\%$ (13.4, 10.3 and 8.1\%) matches that measured (12.8, 9.8 and 7.1\%). The simulated structural signal is, therefore, realistic, while the measurement errors of the earlier sections were optimistic.
+with $k_0=3.8$ at $n_0=16{,}000$ patterns. The pooled dark of 1.3 million patterns then had $k=0.42$, and delays of 130,000, 65,000 and 43,000 patterns had $k=1.33$, 1.89 and 2.31. The \Riso{} between a dark dataset of the size of one delay and the pooled dark, \textit{i.e.}, the measurement errors alone, was 5.7--6.8\%, 7.3--8.8\% and 8.5--10.4\% for 10, 20 and 30 delays (1.5--3.0~\AA). No systematic error between datasets was added.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \subsection{Scoring}
 \label{sec:scoring}
 
-A run counts as within tolerance if \emph{every} one of the five lifetimes is within the stated percentage of its true value; failed runs count as outside tolerance. The analysis is given $n=6$ states (dark and I1--I5), the true initial populations $\mathbf{p}_0$ and the dark map, and recovers the five lifetimes, the populations and the difference map of each intermediate. Populations are scored by the largest absolute error and maps by the correlation coefficient with the true difference map. Intervals on counts are 95\% Clopper--Pearson. The number of states was also estimated by Gavish--Donoho thresholding \cite{Gavish2014}, without passing the result to the analysis.
+The analysis was given $n=6$ states (dark and I1--I5), the true initial populations $\mathbf{p}_0$ and the dark map, and recovered the five lifetimes, the populations and the difference map of each intermediate. Each run was summarised by two errors, pooled over all steps and states. The \emph{pooled lifetime error} was
 
-Each run is also summarised by two pooled errors, which combine all steps and all states. The \emph{step lifetime error} is $\exp\big(\big[\tfrac15\sum_{j}\ln^2(\tau_j/\tau_j^{\mathrm{true}})\big]^{1/2}\big)-1$, where $\tau_j$ is the inverse of the recovered rate constant of step $j$ of the true scheme. The lifetimes are compared step by step, not after sorting, so a lifetime assigned to the wrong step counts as an error. A step without a positive rate constant is treated as an error above 1000\%. The \emph{fraction of molecules in the wrong state} is $\tfrac12\sum_j|p_j(t)-p_j^{\mathrm{true}}(t)|$, the fraction of triggered molecules assigned to a state other than the one they are in, averaged over the delays.
+\begin{equation}
+\delta_\tau=\exp\left(\left[\tfrac15\sum_{j=1}^{5}\ln^2\frac{\tau_j}{\tau_j^{\mathrm{true}}}\right]^{1/2}\right)-1,
+\label{eq:lifetime-error}
+\end{equation}
+
+where $\tau_j$ is the inverse of the recovered rate constant of step $j$ of the true scheme. The lifetimes were compared step by step, not after sorting, so a lifetime assigned to the wrong step counts as an error. A step without a positive rate constant was treated as an error above 1000\%, and the run as failed. The \emph{fraction of molecules in the wrong state} was
+
+\begin{equation}
+f_{\mathrm{wrong}}=\tfrac12\sum_{j}\left|p_j(t)-p_j^{\mathrm{true}}(t)\right|,
+\label{eq:wrong-state}
+\end{equation}
+
+the fraction of triggered molecules assigned to a state other than the one they are in, averaged over the delays.
+
+Each condition was reported as the median and interquartile range of its ten replicates, and a median pooled lifetime error of 10\% or less was taken as a successful kinetic analysis. Data types were compared on the same noisy replicates by paired Wilcoxon signed-rank tests, with the Holm correction for multiple comparisons.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

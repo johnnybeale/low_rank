@@ -1,91 +1,91 @@
-# Outstanding work on the paper (as of 2026-11-30)
+# Outstanding work on the paper (as of 2026-12-01)
 
-## Results 3.3: decision guide (main remaining section)
-- **Text:** 3.3 "Feasibility of a kinetic analysis during a trMX beamtime" has only its opening paragraph ("two final
-  variables need to be considered"). Typo there: "compatible a kinetic-fit" should be "compatible with a kinetic-fit".
-- **Content**, from the calibrated runs:
-  - calibration against the real CarH 10 ns test;
-  - 3-day budget;
-  - lifetime error by resolution x occupancy;
-  - more delays help;
-  - snapshots vs series;
-  - example cases rather than rules.
-- **Figure:** draft `planning/drafts/fig_decision_guide.pdf`, Prism tables `planning/drafts/csv/prism_dg_*.csv`.
-  Needs a Prism version, then insertion with a caption.
-- **Decisions:**
-  - section length: one figure or two (the earlier "part 2" drafts, i.e. measured-ratio panels and beamtime
-    examples, are probably superseded);
-  - whether the snapshot option stays in the main figure or moves to the SI;
-  - whether the CarH test itself (Xtrapol8 occupancy 25-30 %, R_iso half-set match) goes in the main text or the SI.
-- **3.1 cross-reference `\S\ref{...}`** ("qFoFo more robust than dF/sigma"): needs a target, and the claim needs
-  checking against the data. The decision-guide runs used qFo-Fo only, so the comparison with dF/sigma has to come
-  from the design grids, or be softened.
-- **3.2:**
-  - Fig. occ-delays caption says "interquartile range" but the range is plotted.
-  - "Supplementary Table Sx" (1/sigma weighting at 1.0 A) still has to be made.
+Draft: `paper/main.tex` (branch `paper-draft`, identical to `main`). Figures are made in Prism (`paper/figures/low-rank.prism`)
+and Keynote. The Prism tables are in `paper/planning/drafts/csv/`.
+
+## Status
+| Section | State |
+|---|---|
+| Introduction | Written; check the last paragraph against the final Results. Typo "The \qFoFo{} data type and then probed". |
+| Methods | 2.1 CKD, 2.2 test system, 2.3 measurement errors (deposited-dataset errors; counting errors), 2.4 scoring: written, past tense. The old "Inputs" and "Experiment design" subsections were removed. |
+| Results 3.1, 3.2 | Written, with figures. Small fixes listed below. |
+| Results 3.3 | Written, with both figures done: Fig. riso-fit (beamtime schemes + R_iso ratio vs lifetime error) and Fig. decision (heat maps for 10/20/30 delays, 10 % boundary). Text needs a language pass. |
+| Discussion | Empty. |
+| Conclusions | Empty. |
+| Abstract | "blah". |
+| SI | Table S1 (error donors) and Fig. S1 (error-free data types) done; the rest still to make. |
+
+## Results
+- **3.1**
+  - `\S\ref{sec:inputs}` (line ~269) points to the removed Methods subsection.
+  - `\S\ref{...}` placeholder (qFo-Fo more robust than dF/sigma): needs a target, or the claim softened.
+  - "Supplementary Figures S1-S30": choose all or a subset. S1 is now taken, so renumber.
+- **3.2**
+  - Fig. occ-delays caption says "interquartile range": check it against what is plotted (it may be the range).
+  - "Supplementary Table Sx" (1/sigma vs q weighting at 1.0 and 1.5 Å) still to make.
+- **3.3** (language and facts):
+  - "compatible a kinetic-fit" → "compatible with a".
+  - "The number of delays … were 28 and 30 %": panel (a) used 28 delays, panel (b) used b = 30 %.
+  - "whether how" (start of the 2nd paragraph).
+  - `\planned{ref. errors modelling in methods section}` → `\S\ref{sec:errors-counting}`.
+  - "Nearly everyday resolution … drop in lifetime error as the SNR increases from the decrease in number of delays" has
+    the direction reversed: more delays (lower SNR per dataset) give *lower* lifetime errors. Also "the the".
+  - Table `tab:beamtime`: 100 Hz with 30 % indexing gives 108,000 indexed patterns per hour, not 36,000. 36,000/h
+    corresponds to 10 % at 100 Hz. Fix the rate or the percentage.
+  - The snapshot comparison was dropped from the text. The runs exist (`planning/drafts/decision_guide/maps_summary.csv`)
+    if it is wanted for the Discussion or the SI.
 
 ## Methods
-- **Experiment design (2.6):** the fixed-beamtime paragraph still describes the old scheme, with N_p counted in
-  units of the donor dataset. Replace it with:
-  - the CarH noise calibration, k = 3.8 sqrt(16k/n), checked against the half-set and on/off R_iso to 2.5, 3.0
-    and 4 A;
-  - the 3-day budget (72 h x 36k/h, half dark, pooled);
-  - no systematic floor, because the dark is interleaved;
-  - the snapshot strategies: five delays at the intermediate maxima, or the whole budget at I2.
-- **Data quality:** French-Wilson R_iso after scaling; ratio = light-dark / matched noise baseline (one delay's dark
-  vs the pooled dark). chi is defined but probably no longer used.
-- **Real-data test:** if used, describe:
-  - CarH 200 nJ 10 ns data (crystal numbers, P2(1)2(1)2(1), 2.5 A);
-  - dark model refinement (R 0.152 / 0.221);
-  - Xtrapol8 settings and occupancy estimate.
-- **Error-free paragraph (Xtrapol8 inputs at 1.5 A):** long, and those results are not in the Results. Cut or move
-  to the SI. It still carries the `\planned{... b/2 ...}` note.
-- **Scoring:**
-  - "within tolerance" and Clopper-Pearson intervals may no longer be used; check;
-  - add the map CC used for the snapshots;
-  - mention the paired Wilcoxon tests with Holm correction used in 3.1.
-- **CKD output list:** if "spread" is not reported anywhere, simplify it.
-- **1/sigma weighting test (3.2):** needs one Methods sentence.
+- **Data types:** with "Inputs" removed, the six data types (Fo-Fo, qFo-Fo, dF, dI, dF/sigma, dI/sigma), the q-weight
+  equation and the 1/sigma weighting used in 3.1-3.2 are not defined anywhere. A short subsection (q-weight equation plus
+  one sentence per simulation grid) is probably needed.
+- **k0 = 3.8** (2.3, counting errors) has no stated origin. Half a sentence would do: it was set so the simulated data
+  match the R_iso of a CarH test experiment (half-set and on/off R_iso to 2.5-4 Å).
+- **2.1:** "all molecule are dark" → "molecules". The output list (spread, rate ranges, lack of fit) is not used in the
+  Results; consider cutting to the point estimate.
+- **2.2:**
+  - "approximately an order of magnitude after this" contradicts "two decades apart" (lifetimes 1 ns, 54.8 ns,
+    5.48 µs, 548 µs, 5.48 ms). There is also a stray ")" and "makes them".
+  - `\cite{gemmi} \cite{Wojdyr2022}` → "gemmi \cite{Wojdyr2022}". The gemmi key is undefined.
+  - `\planned{Figure showing CarH structures with different atomic motions}`.
 
-## Discussion
-Empty. Suggested threads:
-- when kinetics is achievable (occupancy and resolution set the limit);
-- why splitting the beamtime over more delays does not hurt;
-- snapshots vs series;
-- the R_iso ratio as a pilot-test guide, and its limits;
-- limitations: one system, ideal log-spaced scheme, no between-run systematic errors (batch effect seen between the
-  CarH runs), q weighting at 1.0 A, simulated vs real noise;
-- comparison with current practice (Xtrapol8 occupancy, SVD studies).
+## Discussion (empty): suggested threads
+- When kinetics are achievable: occupancy first, then resolution, set the limit (Fig. decision).
+- Splitting a beamtime over more delays does not hurt the kinetics, even though each dataset looks weaker (Fig. riso-fit b).
+- The R_iso ratio as a guide during a beamtime, and its limits.
+- Snapshots vs a series, if kept.
+- Limitations:
+  - one system;
+  - an ideal, log-spaced scheme;
+  - no systematic error between runs (a batch effect was seen between the real CarH runs);
+  - q weighting at 1.0 Å;
+  - simulated vs real errors.
+- Comparison with current practice (Xtrapol8 occupancy, SVD studies).
 
-## Conclusions
-Empty. 3-5 sentences: recommended data type (qFo-Fo), thresholds, the guide.
-
-## Front and back matter
-- **Abstract:** still "blah".
-- **Introduction:**
-  - the last paragraph promises noise level and extrapolated maps; check it matches what is finally shown;
-  - typo "The \qFoFo{} data type and then probed".
-- **Placeholders:** affiliations (Beale, Appleby, Lane), data availability URL/DOI, disclosure statement, AI-use
-  statement (check journal policy), funding.
+## Conclusions, abstract, back matter
+- **Conclusions:** 3-5 sentences covering the recommended data type (qFo-Fo), the thresholds and the beamtime guidance.
+- **Abstract:** to write.
+- **Placeholders:**
+  - affiliations (Beale, Appleby, Lane);
+  - repository URL / DOI;
+  - competing interests;
+  - AI-use statement (check the journal policy);
+  - funding.
 - **References:** check the bibliography once the Discussion is written.
 
 ## SI
-- **Done:**
-  - Table S1, error donors;
-  - Fig. S1, error-free data types.
 - **To make:**
-  - per-input figures, "Supplementary Figures S1-S30" in 3.1. Renumber, since S1 is now taken; choose all 30 or a
-    representative subset (Prism tables from `scripts/si_prism.py` exist for one example);
-  - Supplementary Table Sx: 1/sigma vs q weighting at 1.0 and 1.5 A;
-  - possibly the noise calibration against the real CarH data (R_iso table, Xtrapol8 occupancy);
-  - possibly the snapshot comparison at all resolutions (`decision_guide/maps_summary.csv`);
-  - possibly the full decision-guide table for 10/20/30 delays (`decision_guide/summary.csv`);
-  - possibly the noise-level and occupancy x noise grids from 2.6, if not in the main text.
-- **Numbering:** final S-numbering and cross-references at the end.
+  - per-input figures (renumbered);
+  - Table Sx (1/sigma vs q weighting).
+- **Optional:**
+  - snapshot comparison;
+  - full decision-guide table (`planning/drafts/decision_guide/summary.csv`);
+  - noise-level and occupancy x noise grids, if they are still wanted after the Methods cut.
+- **Final:** S-numbering and cross-references at the end.
 
 ## Housekeeping
-- Superseded drafts in `planning/drafts/` (3-day with 2 % floor, beamtime examples, measured-ratio panels): keep or
-  prune.
-- `figures/low-rank.prism` is now in git; commit it after each Prism session.
+- `figures/ta-example.jpeg` (4.9 MB) is untracked: decide whether to keep it out of git.
+- Superseded drafts in `planning/drafts/`: keep or prune.
+- Commit `figures/low-rank.prism` after each Prism session.
 
-Suggested order: 3.3 text and figure, then the Methods 2.6 rewrite, then Discussion and Conclusions.
+Suggested order: 3.3 language pass and Methods fixes, then Discussion and Conclusions, then the abstract and the SI.
