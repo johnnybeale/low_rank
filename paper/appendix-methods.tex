@@ -2,6 +2,28 @@
 \section{Detailed materials and methods}
 \label{app:methods}
 
+\subsection{Simulated transient absorption example}
+\label{sec:methods-ta-example}
+
+We simulated the three-state reaction in Fig.~\ref{fig:ta-example} with all population
+initially in A. The absolute spectra were unit-height Gaussian bands with a standard deviation
+of 30~nm, centred at 450, 530 and 610~nm for A, B and C, respectively. We subtracted a unit-height
+Gaussian ground-state band centred at 500~nm with a standard deviation of 40~nm. We sampled the
+mixture at 301 wavelengths from 400 to 700~nm and 120 logarithmically spaced delays from 0.01
+to 1000~ps. We added Gaussian noise with a standard deviation of 1\% of the peak absolute
+noise-free signal.
+
+We estimated two lifetimes by fitting the simulated spectra to two exponentials and a
+constant. For the sequential fit, we used the inverse lifetimes as the rate constants,
+with the faster step assigned first. For the reversible fit, we set the forward and
+reverse rate constants for the first step equal and matched the two fitted lifetimes,
+choosing the larger of the two possible values for the common rate constant. In each
+case, we solved for the state difference spectra by linear least squares with the
+modelled populations. We report the relative Euclidean error after rescaling each
+recovered spectrum to best match the corresponding true spectrum. We also applied
+\gls{ckd} using three states, the known initial populations and ground-state spectrum,
+and 60 random starts in the search for feasible solutions.
+
 \subsection{Constrained kinetic decomposition}
 \label{sec:ckd}
 

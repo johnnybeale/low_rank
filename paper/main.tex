@@ -58,16 +58,8 @@
 \maketitle
 
 \begin{abstract}
-    TJ notes.
-
-    Questions to bring to the fore:
-    \begin{enumerate}
-        \item Practical introduction.
-        \item What are the consequences of assuming a rate model? What can we do without one (NMF)?
-        \item Which inputs work best for low-rank methods (\(\Delta F\), \(\Delta\rho\), etc.)?
-        \item How should we spend the data budget: more time points or higher-quality data at each?
-        \item What errors should we expect?
-    \end{enumerate}
+    % TJ note: Lead with a practical introduction.
+    \planned{Abstract to be written.}
 \end{abstract}
 
 \begin{keywords}
@@ -85,12 +77,12 @@ signals and the rates connecting them must be inferred from these mixtures.
 
 For light-triggered reactions, \gls{ta} spectroscopy is a standard method for measuring
 time-resolved kinetics \cite{Berera2009,Ruckebusch2012}. It records the change in absorbance
-(\DA{}) across a spectrum over hundreds of delays, from femtoseconds to milliseconds
-[Fig.~\ref{fig:ta-example}(\textit{a})]. Lifetimes and kinetic schemes inferred from \gls{ta} data
-[Fig.~\ref{fig:ta-example}(\textit{b}--\textit{d})] are often used to plan and interpret
-complementary experiments on the same systems, such as time-resolved crystallography
-\cite{RiosSantacruz2026}. This combination of dense time sampling and broad spectral coverage
-makes \gls{ta} data close to a best case for kinetic analysis.
+(\DA{}) across a spectrum over hundreds of delays, from femtoseconds to milliseconds.
+Lifetimes and kinetic schemes inferred from \gls{ta} data can guide complementary experiments such
+as time-resolved crystallography \cite{RiosSantacruz2026}. With independent evidence, they have
+helped explain light-driven processes such as photosynthesis \cite{Berera2009}. The combination
+of dense time sampling and broad spectral coverage makes \gls{ta} a useful test of what even
+favourable data can reveal.
 
 The signal from \(n\) states, including the reference (dark) state, at delay \(t\) is
 \begin{equation}
@@ -140,40 +132,10 @@ Then
     X = AP = AME = DE, \qquad
     D = AM.
 \]
-The columns of \(D\) are the decay-associated spectra
-[Fig.~\ref{fig:ta-example}(\textit{b})] \cite{vanStokkum2004}. A global fit estimates \(E\) and
-\(D\) from the data \cite{Golub1973}. Recovering the pure-state signals as \(A = DM^{-1}\)
-requires an invertible \(M\), which depends on the kinetic scheme and initial populations.
-
-Figures~\ref{fig:ta-example}(\textit{c}) and (\textit{d}) show the simulated data in
-Fig.~\ref{fig:ta-example}(\textit{a}) fitted with two schemes, one sequential and the other partly
-reversible. Both fit equally well. Choosing between them requires other evidence, such as
-chemical plausibility, the expected spectral shapes or independent measurements. With such
-evidence, measurements of the resolvable lifetimes and decay-associated spectra have helped
-explain light-driven processes such as photosynthesis \cite{Berera2009}.
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.8\textwidth]{figures/ta-example}
-    \caption{%
-        Global and target analysis of transient absorption data.
-        (\textit{a}) Simulated data for A~\(\rightleftarrows\)~B~\(\to\)~C,
-        with \(k_{\mathrm{AB}} = k_{\mathrm{BA}} = 1~\mathrm{ps}^{-1}\) and
-        \(k_{\mathrm{BC}} = 0.05~\mathrm{ps}^{-1}\). The data include a ground-state band at
-        500~nm and 1\% noise, and are scaled to a maximum \(\lvert\DA\rvert\) of 1.
-        (\textit{b}) Decay-associated spectra from the global fit. The lifetimes are
-        0.494 and 40.5~ps, and \(\infty\) denotes the non-decaying component.
-        (\textit{c}) Evolution-associated difference spectra from a sequential scheme,
-        A~\(\to\)~B~\(\to\)~C (solid), with the true spectra (dashed). The incorrect kinetic
-        scheme gives a 90\% error in the spectrum of B.
-        (\textit{d}) The same data fitted with the true scheme,
-        \(k_{\mathrm{AB}} = k_{\mathrm{BA}}\).
-        The lower panels show the root-mean-square residual over all delays at each
-        wavelength as a percentage of maximum \(\lvert\DA\rvert\). Dotted lines indicate the
-        noise level. The residuals in (\textit{c}) and (\textit{d}) are identical because both
-        schemes have the same two lifetimes.}
-    \label{fig:ta-example}
-\end{figure}
+For spectroscopic data, the columns of \(D\) are the decay-associated spectra
+\cite{vanStokkum2004}. A global fit estimates \(E\) and \(D\) from the data \cite{Golub1973}.
+Recovering the pure-state signals as \(A = DM^{-1}\) requires an invertible \(M\), which depends
+on the kinetic scheme and initial populations.
 
 Most \gls{trmx} experiments sample a few delays chosen to capture particular intermediates
 \cite{Branden2021}. Each delay requires a complete diffraction dataset, often from thousands
@@ -216,26 +178,39 @@ data alone cannot distinguish a small occupancy with large structural changes fr
 occupancy with smaller changes. They can still constrain lifetimes, the relative populations
 within the triggered fraction and the shapes of the state difference maps.
 
-We ask how best to analyse \gls{trmx} kinetics and what an experiment must deliver for that
-analysis to succeed. Our \gls{ckd} searches for kinetically and physically feasible solutions
-without assuming a particular kinetic scheme. It uses the low rank to reduce the search to
-an \(n \times n\) matrix and applies constraints on populations, rate constants and reconstructed
-state signals. When multiple feasible solutions are found, the analysis can expose the ambiguity
-illustrated in Fig.~\ref{fig:ta-example}.
+We use simulated \gls{ta} data to illustrate which aspects of a kinetic fit depend on the
+assumed scheme. For the crystallographic tests, we simulate \gls{trmx} data from deposited
+structures of the \emph{Thermus thermophilus} photoreceptor CarH under an assigned sequential
+scheme \cite{RiosSantacruz2026}. We use \gls{pdb} entries at each target resolution to set the
+mean \(B\) factor and model measurement errors. The Results address four questions.
 
-To address the second question, we simulate \gls{trmx} data from deposited structures of the
-\emph{Thermus thermophilus} photoreceptor CarH under an assumed sequential scheme
-\cite{RiosSantacruz2026}. We set the mean \(B\) factor and measurement errors of the simulated
-data using \gls{pdb} entries at the target resolution. We compare six inputs from the same
-data: difference maps, amplitude differences and intensity differences, each in weighted and
-unweighted form. We then use \(q\)-weighted \FoFo{} maps (\qFoFo{}) to assess how occupancy,
-the number of delays, the measurement errors and the resolution affect recovery of intermediates.
+\begin{enumerate}
+    \item \textbf{What are the consequences of assuming a rate model?
+        What can we do without one?}
+        We compare two schemes on the same \gls{ta} data and examine what the data can
+        constrain when no particular scheme is imposed (Section~\ref{sec:res-rate-model}).
+    \item \textbf{Which inputs work best for low-rank methods?}
+        We compare difference maps, amplitude differences and intensity differences,
+        with and without weighting (Section~\ref{sec:res-inputs}).
+    \item \textbf{How should we spend the data budget:
+        more time points or higher-quality data at each?}
+        We vary the number of delays and test how the trade-off changes when each
+        additional delay reduces the number of patterns per dataset
+        (Section~\ref{sec:feasibility}).
+    \item \textbf{What errors should we expect?}
+        We compare recovered lifetimes and populations with the simulated values across a
+        range of occupancies, resolutions and delay counts (Section~\ref{sec:res-errors}).
+\end{enumerate}
 
 \section{Materials and methods}
 
 The full methods are given in Appendix~\ref{app:methods}.
 
 \begin{itemize}
+    \item \textbf{Spectroscopic example.}
+        We fitted the same simulated \gls{ta} dataset with a sequential scheme, a partly
+        reversible scheme and \gls{ckd} without a fixed scheme
+        (Appendix~\ref{sec:methods-ta-example}).
     \item \textbf{Kinetic analysis.}
         We used a global fit by variable projection to estimate the lifetimes and decay-associated
         signals. \Gls{ckd} then searched for rate matrices, populations and state signals
@@ -265,7 +240,56 @@ The full methods are given in Appendix~\ref{app:methods}.
 
 \section{Results}
 
-\subsection{Choice of data type}
+\subsection{What are the consequences of assuming a rate model? What can we do without one?}
+\label{sec:res-rate-model}
+
+We simulated \gls{ta} data for a partly reversible three-state reaction
+[Fig.~\ref{fig:ta-example}(\textit{a})]. A global fit recovered two lifetimes, 0.494 and 40.5~ps,
+and their decay-associated spectra [Fig.~\ref{fig:ta-example}(\textit{b})]. We used those same
+lifetimes to fit a sequential scheme and a reversible scheme with equal forward and reverse
+rate constants for the first step. The two schemes gave identical residuals but very
+different spectra for intermediate B. After rescaling, its spectral error was 90\% under the
+sequential scheme and 1.7\% under the reversible scheme
+[Fig.~\ref{fig:ta-example}(\textit{c}, \textit{d})]. A good fit therefore cannot by itself
+validate the assignment of spectra to states or establish which transitions are present.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/ta-example}
+    \caption{%
+        Global and target analysis of transient absorption data.
+        (\textit{a}) Simulated data for A~\(\rightleftarrows\)~B~\(\to\)~C,
+        with \(k_{\mathrm{AB}} = k_{\mathrm{BA}} = 1~\mathrm{ps}^{-1}\) and
+        \(k_{\mathrm{BC}} = 0.05~\mathrm{ps}^{-1}\). The data include a ground-state band at
+        500~nm and 1\% noise, and are scaled to a maximum \(\lvert\DA\rvert\) of 1.
+        (\textit{b}) Decay-associated spectra from the global fit. The lifetimes are
+        0.494 and 40.5~ps, and \(\infty\) denotes the non-decaying component.
+        (\textit{c}) Evolution-associated difference spectra from a sequential scheme,
+        A~\(\to\)~B~\(\to\)~C (solid), with the true spectra (dashed). The incorrect kinetic
+        scheme gives a 90\% error in the spectrum of B.
+        (\textit{d}) The same data fitted with the true scheme,
+        \(k_{\mathrm{AB}} = k_{\mathrm{BA}}\).
+        The lower panels show the root-mean-square residual over all delays at each
+        wavelength as a percentage of maximum \(\lvert\DA\rvert\). Dotted lines indicate the
+        noise level. The residuals in (\textit{c}) and (\textit{d}) are identical because both
+        schemes have the same two lifetimes.}
+    \label{fig:ta-example}
+\end{figure}
+
+We then applied \gls{ckd} to the same data without fixing the set of allowed transitions. The
+search retained first-order kinetics and imposed constraints on populations, rate constants
+and absolute spectra (Appendix~\ref{sec:ckd}). Among the feasible solutions it found, the
+reverse rate \(k_{\mathrm{BA}}\) ranged from 0 to \(1.05~\mathrm{ps}^{-1}\). This includes both
+the absence of a reverse step and the true rate of \(1.0~\mathrm{ps}^{-1}\). The range shows
+which parts of the mechanism remain ambiguous and can be tested with independent evidence.
+
+Without a rate law, SVD can still estimate the number of detectable components and identify the
+signal and temporal subspaces they occupy. Nonnegative matrix factorisation can give
+interpretable components for suitable absolute signals. These factors need not be unique, and
+standard nonnegative matrix factorisation cannot be applied directly to signed difference data
+(Appendix~\ref{app:low-rank}).
+
+\subsection{Which inputs work best for low-rank methods?}
 \label{sec:res-inputs}
 
 We used the same \carh{} series (\(b = 30\%\), 28 delays, 1.0--3.0~\AA) to compare six inputs
@@ -277,6 +301,20 @@ for kinetic analysis, with and without simulated measurement errors:
     \item \textbf{Weighted:}
         \qFoFo{} maps, \(\Delta F/\sigma\) and \(\Delta I/\sigma\).
 \end{itemize}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/data-type_comp}
+    \caption{%
+        Comparison of inputs for kinetic analysis of \gls{trmx} data.
+        (\textit{a}, \textit{b}) Pooled lifetime error.
+        (\textit{c}, \textit{d}) Percentage of molecules assigned to the wrong state, averaged
+        over delays. (\textit{a}, \textit{c}) Unweighted inputs: \FoFo{} maps, \(\Delta F\)
+        and \(\Delta I\). (\textit{b}, \textit{d}) Weighted inputs: \qFoFo{} maps,
+        \(\Delta F/\sigma\) and \(\Delta I/\sigma\). Points show the median across replicates,
+        with the interquartile range. Dotted lines mark 10\% error.}
+    \label{fig:inputs}
+\end{figure}
 
 Without measurement errors, all three unweighted inputs recover the kinetics at every resolution
 (Fig.~\ref{fig:si-errorfree}). Lifetime errors are 0.7--0.8\% for \(\Delta I\), 1.1--1.4\% for
@@ -301,37 +339,19 @@ reciprocal-space analyses. We detect no significant difference between \qFoFo{} 
 partly because they were more robust than \(\Delta F/\sigma\) in later analyses at lower
 occupancy or higher measurement error \planned{cite the robustness comparison}.
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figures/data-type_comp}
-    \caption{%
-        Comparison of inputs for kinetic analysis of \gls{trmx} data.
-        (\textit{a}, \textit{b}) Pooled lifetime error.
-        (\textit{c}, \textit{d}) Percentage of molecules assigned to the wrong state, averaged
-        over delays. (\textit{a}, \textit{c}) Unweighted inputs: \FoFo{} maps, \(\Delta F\)
-        and \(\Delta I\). (\textit{b}, \textit{d}) Weighted inputs: \qFoFo{} maps,
-        \(\Delta F/\sigma\) and \(\Delta I/\sigma\). Points show the median across replicates,
-        with the interquartile range. Dotted lines mark 10\% error.}
-    \label{fig:inputs}
-\end{figure}
+The choice of weighting also matters at high resolution. In the occupancy sweep, the
+\(q\)-weighted 1.0~\AA{} data show higher lifetime errors than the 1.5 and 2.0~\AA{} data at
+10--30\% occupancy [Fig.~\ref{fig:occ-delays}(\textit{a})]. At 1.0~\AA, \(q\) is close to
+one for most reflections. In a separate comparison at 30\% occupancy and 28 delays, weighting
+the same maps by \(1/\sigma\) reduced the median lifetime error at 1.0~\AA{} from 1.9 to 0.8\%
+and left the result at 1.5~\AA{} unchanged \planned{Supplementary Table Sx}.
 
-\subsection{Effect of occupancy and number of delays}
-\label{sec:res-occ-delays}
+\subsection{How should we spend the data budget:
+    more time points or higher-quality data at each?}
+\label{sec:feasibility}
 
-At each of five resolutions, we varied occupancy with 28 delays and varied the number of
-delays at \(b = 30\%\). Figure~\ref{fig:occ-delays}(\textit{a}, \textit{b}) shows the pooled
-lifetime errors, and panels (\textit{c}) and (\textit{d}) show how those errors affect the
-recovered populations in two example fits.
-
-The minimum occupancy for a median lifetime error below 10\% depends on resolution. It
-is 10\% at 1.5 and 2.0~\AA, 15\% at 1.0 and 2.5~\AA, and 20\% at 3.0~\AA{}
-[Fig.~\ref{fig:occ-delays}(\textit{a})]. At \(b = 5\%\), errors rise to 12--220\%.
-At occupancies of 10--30\%, the 1.0~\AA{} data give larger errors than the 1.5 and 2.0~\AA{}
-data. This appears to reflect the \(q\) weighting. At 1.0~\AA, most reflections have uncertainties
-well below the mean, and \(q\) is close to one for most of them. Weighting the same maps by
-\(1/\sigma\) reduces the median lifetime error at 1.0~\AA{} from 1.9 to 0.8\%
-(\(b = 30\%\), 28 delays), close to the value at 1.5~\AA, while leaving the result at 1.5~\AA{}
-unchanged \planned{Supplementary Table Sx}.
+We first varied the number of delays at fixed occupancy (\(b = 30\%\)) to establish how much
+time sampling the six-state \carh{} fit needs [Fig.~\ref{fig:occ-delays}(\textit{b})].
 
 With six delays, the analysis fails at every resolution, with a median lifetime error of 177\%
 [Fig.~\ref{fig:occ-delays}(\textit{b})]. The global fit has six linear coefficients per map
@@ -341,12 +361,6 @@ distinguish those lifetimes. The fitted values stay at the initial guesses, the 
 means of adjacent delays. This fit therefore needs more than six delays. From eight delays
 onward, the median lifetime error is below 10\% at 1.0--2.5~\AA, whereas 3.0~\AA{} requires
 about 20 delays.
-
-Figure~\ref{fig:occ-delays}(\textit{c}) shows a fit with 12\% lifetime error (2.5~\AA, eight
-delays). The recovered populations closely follow the true values, with 2\% of the molecules
-assigned to the wrong state. In Fig.~\ref{fig:occ-delays}(\textit{d}), the lifetime error is
-173\% (3.0~\AA, \(b = 5\%\)). The I3 lifetime is about two orders of magnitude too long, I4
-nearly disappears and 16\% of the molecules are assigned to the wrong state.
 
 \begin{figure}[t]
     \centering
@@ -365,15 +379,10 @@ nearly disappears and 16\% of the molecules are assigned to the wrong state.
     \label{fig:occ-delays}
 \end{figure}
 
-\subsection{Feasibility of kinetic analysis within a fixed beamtime}
-\label{sec:feasibility}
-
-Sections~\ref{sec:res-inputs} and \ref{sec:res-occ-delays} show that lifetimes and populations
-can be recovered from time-resolved crystallography data if occupancy and delay sampling
-are sufficient. The \carh{} simulation favours this outcome because the intermediates are
-structurally distinct and their lifetimes are widely separated. The sweeps in
-Fig.~\ref{fig:occ-delays} hold either the number of delays (\textit{a}, 28) or the occupancy
-(\textit{b}, 30\%) fixed at a relatively favourable value.
+A fixed beamtime limits the number of patterns that can be collected. Allocating more patterns
+to one delay reduces its measurement errors and improves its \gls{snr}, while leaving fewer
+patterns for other delays. This trade-off matters when replacing a few well-measured snapshots
+of known intermediates with delays sampled across the reaction.
 
 \begin{figure}[t]
     \centering
@@ -393,12 +402,7 @@ Fig.~\ref{fig:occ-delays} hold either the number of delays (\textit{a}, 28) or t
     \label{fig:riso-fit}
 \end{figure}
 
-A fixed beamtime limits the number of patterns that can be collected. Allocating more patterns
-to one delay reduces its measurement errors and improves its \gls{snr}, while leaving fewer
-patterns for other delays. This trade-off matters when replacing a few well-measured snapshots
-of known intermediates with delays sampled across the reaction.
-
-We tested this strategy in the same \carh{} simulation using the three-day beamtime in
+We quantified this trade-off in the \carh{} simulation using the three-day beamtime in
 Table~\ref{tab:beamtime}. The measurement errors depended on the number of indexed patterns
 per dataset (Appendix~\ref{sec:errors-counting}).
 
@@ -425,12 +429,29 @@ allocated half to one pooled dark dataset and split the rest across delays, givi
 
 Splitting the beamtime across more delays reduces the \gls{snr} of each individual dataset.
 Despite that reduction, lifetime estimates generally improve as the number of delays increases
-[Fig.~\ref{fig:riso-fit}(\textit{b})]. In this simulation, resolution is a stronger predictor
-of success than per-delay \gls{snr}, with larger lifetime errors at 2.5--3.0~\AA{}.
+[Fig.~\ref{fig:riso-fit}(\textit{b})]. For this simulation, the gain in time sampling generally
+outweighed the loss of per-delay precision. The accuracy attainable with each allocation
+also depended on occupancy and resolution (Section~\ref{sec:res-errors}).
 
-Figure~\ref{fig:decision} summarises the outcome at each occupancy and resolution. At \(b = 5\%\),
-the median lifetime error exceeds 80\% for every scheme. At \(b = 10\%\), only the 1.5~\AA{}
-data approach the 10\% threshold, with errors of 11--21\%.
+\subsection{What errors should we expect?}
+\label{sec:res-errors}
+
+We measured two kinds of error against the known \carh{} simulation: the pooled error in
+step lifetimes and the fraction of triggered molecules assigned to the wrong state
+(Appendix~\ref{sec:scoring}). In the occupancy sweep, we held the number of delays at 28
+[Fig.~\ref{fig:occ-delays}(\textit{a})]. The minimum occupancy for a median lifetime error
+below 10\% was 10\% at 1.5 and 2.0~\AA, 15\% at 1.0 and 2.5~\AA, and 20\% at 3.0~\AA.
+At \(b = 5\%\), median errors ranged from 12\% to 220\% across the five resolutions.
+
+Figure~\ref{fig:occ-delays}(\textit{c}) shows a fit with 12\% lifetime error (2.5~\AA, eight
+delays). The recovered populations closely follow the true values, with 2\% of the molecules
+assigned to the wrong state. In Fig.~\ref{fig:occ-delays}(\textit{d}), the lifetime error is
+173\% (3.0~\AA, \(b = 5\%\)). The I3 lifetime is about two orders of magnitude too long, I4
+nearly disappears and 16\% of the molecules are assigned to the wrong state.
+
+Figure~\ref{fig:decision} shows the fixed-beamtime errors at each occupancy and resolution.
+At \(b = 5\%\), the median lifetime error exceeds 80\% for every scheme. At \(b = 10\%\), only
+the 1.5~\AA{} data approach the 10\% threshold, with errors of 11--21\%.
 
 At \(b = 20\%\) or 30\%, the 10-delay scheme reaches the threshold at 1.5~\AA{} for both
 occupancies and at 2.0~\AA{} for \(b = 30\%\) [Fig.~\ref{fig:decision}(\textit{a})].
@@ -442,6 +463,11 @@ reaches the threshold at 2.0~\AA. At 3.0~\AA, the best result is 17\%, with 30 d
 In this simulation, a three-day beamtime can support kinetic analysis at 2.0~\AA{} with
 30 delays and occupancy of at least 20\%. At 2.5~\AA, errors approach 10\% at 30\% occupancy
 with 20--30 delays.
+
+These errors describe a simulation with structurally distinct intermediates and widely
+separated lifetimes. The fits were given the true number of states, the initial populations
+and the dark map. These conditions matter when applying the results to experiments where
+the number of intermediates or the initial populations are uncertain.
 
 \begin{figure}[t]
     \centering
