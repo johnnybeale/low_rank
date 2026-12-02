@@ -1,0 +1,232 @@
+% !TEX root = main.tex
+\section{Low-rank methods for time-resolved experiments}
+\label{app:low-rank}
+
+Proteins change conformation as they catalyse reactions, transmit information, transport molecules,
+and interact with their surroundings. Time-resolved spectroscopy and crystallography can track
+these changes, especially in light-triggered systems.
+
+A time-resolved experiment typically uses a light pulse or rapid mixing to trigger a reaction.
+It then follows an ensemble\footnote{Single-molecule experiments can reveal dynamics that are lost
+    in an ensemble average. Here, we consider ensemble measurements and the mixtures of states
+    they produce.} of proteins as they pass through intermediate states and reach a final state.
+The measured signal is a mixture of the contributions from the states populated at each delay.
+Separating these contributions can reveal the intermediates, their signals, and their
+interconversion timescales.
+
+In time-resolved optical spectroscopy, one pulse triggers the reaction and a second pulse probes
+the sample after a delay $t$. A spectrally resolved broadband probe measures a spectrum at each
+delay. Time-resolved crystallography uses an X-ray probe instead and measures diffraction,
+yielding structure-factor amplitudes that can be used to infer electron density and structure.
+
+Let $\mathbf{x}(t)$ be the vector of signals measured at delay $t$, indexed by wavelength or Miller
+index, for example. If $\mathbf{a}_k$ is the pure signal of state $k$ and $p_k(t)$ is
+its population, then the ensemble signal is
+\begin{equation}
+    \mathbf{x}(t) = \sum_{k=1}^{n} \mathbf{a}_k p_k(t).
+    \label{eq:state-mix}
+\end{equation}
+For $m$ measurement channels and $T$ delays, the matrix form is
+\[
+    X = AP,
+    \qquad
+    X \in \mathbb{R}^{m \times T},
+    \quad A \in \mathbb{R}^{m \times n},
+    \quad P \in \mathbb{R}^{n \times T}.
+\]
+The columns of $A$ hold state signals. The rows of $P$ hold their populations over time.
+
+Typically, $n \ll \min(m,T)$, so the rank of $X$ is at most $n$. The rank can be lower if
+some state signals or population traces are linearly dependent. This low-rank structure allows
+the dataset to be compressed and can help separate the signal from measurement noise.
+The factorisation alone does not identify the states or their populations. For any invertible
+$n \times n$ matrix $Q$, the product $(AQ)(Q^{-1}P)$ gives the same $X$. Physical assumptions can
+restrict the set of possible factors.
+
+\subsection*{The first-order kinetic model}
+
+We model interconversion among $n$ states by first-order kinetics \cite{VanKampen2007}.
+Let $k_{ij}$ be the rate constant for a transition from state $i$ to state $j$, so
+$K_{ji} = k_{ij}$ for $i \ne j$. The populations form a column vector $\mathbf{p}(t)$.
+The columns of $K$ sum to zero, so the total population stays at one if
+$\sum_i p_i(0) = 1$:
+\[
+    K_{ii} = -\sum_{j \ne i} K_{ji}.
+\]
+The master equation and its solution for initial populations $\mathbf{p}_0$ are
+\[
+    \frac{d\mathbf{p}}{dt} = K\mathbf{p},
+    \qquad
+    \mathbf{p}(t) = e^{Kt}\mathbf{p}_0.
+\]
+
+Population conservation gives $K$ a zero eigenvalue. Because the off-diagonal entries are
+nonnegative and the columns sum to zero, Gershgorin's theorem places all eigenvalues in the closed
+left half of the complex plane. For the real, distinct eigenvalues considered here, choose right
+eigenvectors $\boldsymbol{\psi}_\ell$ and left eigenvectors $\boldsymbol{\phi}_\ell$ with
+$\boldsymbol{\phi}_\ell^{\mathsf T}\boldsymbol{\psi}_k = \delta_{\ell k}$. Then
+\begin{equation}
+    \mathbf{p}(t)
+    = \sum_{\ell=1}^{n}
+        \boldsymbol{\psi}_\ell
+        \bigl(\boldsymbol{\phi}_\ell^{\mathsf T}\mathbf{p}_0\bigr)
+        e^{\lambda_\ell t}.
+    \label{eq:eigendecomposition}
+\end{equation}
+Substituting Eq.~\eqref{eq:eigendecomposition} into Eq.~\eqref{eq:state-mix} gives
+\begin{equation}
+    \mathbf{x}(t)
+    = \sum_{\ell=1}^{n}
+        A\boldsymbol{\psi}_\ell
+        \bigl(\boldsymbol{\phi}_\ell^{\mathsf T}\mathbf{p}_0\bigr)
+        e^{\lambda_\ell t}.
+    \label{eq:x-eigendecomposition}
+\end{equation}
+
+Let $\Psi$ be the matrix of right eigenvectors and $M$ their matrix after scaling each column by
+its contribution to the initial population. Let $E$ contain the exponentials sampled at delays
+$t_s$. In the notation of the main text,
+\[
+    M = \Psi\,\operatorname{diag}(\Psi^{-1}\mathbf{p}_0),
+    \qquad
+    E_{\ell s} = e^{\lambda_\ell t_s}.
+\]
+The population and signal matrices are then
+\[
+    P = ME,
+    \qquad
+    X = AME = DE,
+    \qquad
+    D = AM.
+\]
+The columns of $D$ are the decay-associated signals.
+
+\subsection*{Singular value decomposition}
+
+The compact singular value decomposition (SVD) of a matrix $X$ of rank $r$ is
+\begin{equation}
+    X = U\Sigma V^{\mathsf T},
+    \label{eq:appendix-svd}
+\end{equation}
+where $U \in \mathbb{R}^{m \times r}$ and $V \in \mathbb{R}^{T \times r}$ have orthonormal
+columns. The diagonal entries of $\Sigma \in \mathbb{R}^{r \times r}$ are the positive singular
+values in descending order. The columns of $U$ and $V$ are the left and right singular vectors,
+respectively. In noisy data, retaining only the leading components can reduce noise and compress
+the data before fitting.
+
+The right singular vectors describe the measured temporal subspace. To see how they relate to
+the kinetics, let $Y = U^{\mathsf T}X$ and $W = U^{\mathsf T}D$. Then
+\[
+    Y = \Sigma V^{\mathsf T} = WE.
+\]
+If the noiseless data have rank $n$, the rows of $V^{\mathsf T}$ and the rows of $E$ span the same
+space. The singular vectors are generally mixtures of exponentials, and the columns of $U$ are
+mixtures of the state signals. A global fit can use $Y$ to estimate the shared exponential rates
+and their coefficients $W$. In the noiseless, full-rank case, $D = UW$. To recover the state
+signals $A$ and populations $P$ from the fit, we still need $M$.
+
+\subsection*{Specifying a rate model}
+
+A specified kinetic scheme can reduce the ambiguity in the fitted rates. If the scheme and any
+additional constraints uniquely associate the fitted eigenvalues with the individual transitions,
+they determine the rate matrix $K$. Two common choices are the linear chain and the parallel model
+shown in Fig.~\ref{fig:linear-parallel}. A linear chain is a parsimonious starting point when the
+mechanism is poorly understood. The choice of scheme remains an assumption about the mechanism.
+
+\begin{figure}[htbp]
+    \centering
+    \setlength{\tabcolsep}{6pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{
+        @{}
+        >{\centering\arraybackslash}m{0.48\linewidth}
+        >{\centering\arraybackslash}m{0.48\linewidth}
+        @{}
+    }
+        \textbf{Linear (chain) model} & \textbf{Parallel model (many-to-one)} \\
+        \(\begin{gathered}
+            K_{\mathrm{linear}} = \\
+            \begin{pmatrix}
+                -k_{12} &         &         &              &   \\
+                 k_{12} & -k_{23} &         &              &   \\
+                        &  k_{23} & -k_{34} &              &   \\
+                        &         & \ddots  & \ddots       &   \\
+                        &         &         & k_{n-1,n}    & 0
+            \end{pmatrix}
+        \end{gathered}\)
+        &
+        \(\begin{gathered}
+            K_{\mathrm{parallel}} = \\
+            \begin{pmatrix}
+                -k_{1n} &         &        &             &   \\
+                        & -k_{2n} &        &             &   \\
+                        &         & \ddots &             &   \\
+                        &         &        & -k_{n-1,n}  &   \\
+                 k_{1n} &  k_{2n} & \cdots &  k_{n-1,n}  & 0
+            \end{pmatrix}
+        \end{gathered}\) \\
+        \begin{tikzpicture}[>=Latex, node distance=10mm]
+            \node[circle, draw, inner sep=1.5pt] (s1) {$1$};
+            \node[circle, draw, inner sep=1.5pt, right=of s1] (s2) {$2$};
+            \node[circle, draw, inner sep=1.5pt, right=of s2] (s3) {$3$};
+            \node[right=of s3] (sdots) {$\cdots$};
+            \node[circle, draw, inner sep=1.5pt, right=of sdots] (sn) {$n$};
+
+            \draw[->] (s1) -- (s2) node[midway, above] {$k_{12}$};
+            \draw[->] (s2) -- (s3) node[midway, above] {$k_{23}$};
+            \draw[->] (s3) -- (sdots);
+            \draw[->] (sdots) -- (sn) node[midway, above] {$k_{n-1,n}$};
+        \end{tikzpicture}
+        &
+        \begin{tikzpicture}[>=Latex, node distance=8mm]
+            \node[circle, draw, inner sep=1.5pt] (s1) {$1$};
+            \node[circle, draw, inner sep=1.5pt, below=of s1] (s2) {$2$};
+            \node[circle, draw, inner sep=1.5pt, below=of s2] (s3) {$3$};
+            \node[below=2mm of s3] (sdots) {$\vdots$};
+            \node[circle, draw, inner sep=1.5pt, right=18mm of s2] (sn) {$n$};
+
+            \draw[->] (s1) -- (sn) node[midway, above] {$k_{1n}$};
+            \draw[->] (s2) -- (sn) node[midway, above] {$k_{2n}$};
+            \draw[->] (s3) -- (sn) node[midway, above] {$k_{3n}$};
+        \end{tikzpicture} \\
+    \end{tabular}
+    \caption{
+        Example kinetic schemes. The top row shows their rate matrices, with one column per
+        source state. The bottom row shows the corresponding transitions.
+    }
+    \label{fig:linear-parallel}
+\end{figure}
+
+Both rate matrices are lower triangular, so their eigenvalues are their diagonal entries.
+If all modes are observed, the negatives of the nonzero eigenvalues give the transition rates
+in these examples. The spectrum determines the set of rates. Assigning those rates to
+individual transitions requires more information, since different assignments can give
+different population histories with the same exponential rates.
+
+The specified rate matrix and initial populations determine $M$. If the initial populations
+excite every mode, $M$ is invertible and the state signals and populations follow from
+\[
+    A = DM^{-1},
+    \qquad
+    P = ME.
+\]
+If the initial populations do not excite a mode, its column of $M$ vanishes and this inversion
+cannot recover all state signals.
+
+\subsection*{Nonnegative matrix factorisation}
+
+Nonnegative matrix factorisation (NMF) is widely used in signal processing and analysis of
+spectral mixtures \cite{Lee1999,Lee2001,Cichocki2009}. It seeks an approximate factorisation
+\[
+    X \approx AP,
+    \qquad A \geq 0,
+    \qquad P \geq 0,
+\]
+where the inequalities apply element by element.
+
+Populations are nonnegative, as are suitable absolute signals such as ideal absorbances and
+electron densities. NMF can therefore be useful for such data. Difference signals can have
+either sign and cannot in general be modelled by this factorisation. The nonnegativity constraint
+can make components easier to interpret. It has been used for blind source separation in
+spectroscopy \cite{Yakimov2021}, but it does not by itself guarantee a unique factorisation or
+specify a kinetic scheme.

@@ -1,0 +1,208 @@
+% !TEX root = main.tex
+\section{Detailed materials and methods}
+\label{app:methods}
+
+\subsection{Constrained kinetic decomposition}
+\label{sec:ckd}
+
+A global fit estimates the decay rates and $D$. The matrix $M$, which relates the
+fitted exponentials to state populations, remains undetermined (\S\ref{sec:intro}).
+\Gls{ckd} searches for matrices $M$ that satisfy the four conditions in
+Table~\ref{tab:constraints}.
+
+Population conservation imposes $n$ independent equalities. If the initial state is
+known, $\mathbf{p}(0) = \mathbf{p}_0$ adds $n - 1$ independent equalities because the
+initial populations already sum to one. Together these conditions leave $(n - 1)^2$
+free parameters. The inequality constraints further restrict this space: the off-diagonal
+entries of the rate matrix $K = M\Lambda M^{-1}$ must be nonnegative, and each state's
+absolute signal must be at or above its floor. Difference signals may be negative,
+for example where the dark state absorbs or an atom has moved away. The feasible set
+can contain more than one solution.
+
+\begin{table}[htbp]
+    \tbl{%
+        Constraints on the $n \times n$ matrix $M$. The diagonal of $\Lambda$ contains
+        the fitted eigenvalues $\lambda_\ell$, with the stationary mode last.
+        For difference data, $\rhoref$ is the reference map or spectrum, $b$ is the
+        occupancy, and $\rhofloor$ is the floor. For absolute data, the signal
+        constraint is $\mathbf{a}_j \geq 0$.
+    }{%
+        \begin{tabular}{ll}
+            \toprule
+            Constraint                     & Form \\
+            \midrule
+            Populations sum to one         & $\mathbf{1}^{\mathsf T} M = (0, \dots, 0, 1)$ \\
+            Known initial state (optional) & $M\mathbf{1} = \mathbf{p}_0$ \\
+            Valid rate matrix              & Off-diagonal entries of $M\Lambda M^{-1}$ are
+                                             $\geq 0$ \\
+            Physical extrapolated signal   & $\rhoref + \mathbf{a}_j/b \geq \rhofloor$
+                                             for every state $j$ \\
+            \bottomrule
+        \end{tabular}%
+    }
+    \label{tab:constraints}
+\end{table}
+
+For difference data, the absolute signal of state $j$ is
+$\rho_j = \rhoref + \mathbf{a}_j/b$. The floor $\rhofloor$ is zero for spectra and
+amplitudes. For maps, it is 1.2 times the most negative reference density within the
+mask. By default, we use the smallest occupancy among the feasible candidates as
+$b_{\min}$ and restrict the search to $b \leq 1.25\,b_{\min}$. When an external
+occupancy estimate is available, we can fix $b$ to that value.
+
+We estimate the decay rates and $D$ by variable projection from multiple starting points
+\cite{Golub1973}. We parameterise $M$ using the null space of the applicable linear
+constraints in Table~\ref{tab:constraints}. We then search for feasible solutions by
+nonlinear least squares, starting from candidate chain orderings and random points.
+We allow signals to fall below the floor by up to two standard deviations and negative
+off-diagonal rate constants with magnitudes up to 1\% of the slowest fitted decay rate.
+A solution counts as feasible if the sum of squared constraint penalties is below 0.05.
+If the search finds no feasible solution, the algorithm returns the candidate with the
+smallest constraint penalty.
+
+The method reports four quantities.
+
+\begin{itemize}
+    \item \textbf{Point estimate.} Among solutions within 5\% of the smallest occupancy
+          found, we choose the solution with the fewest rate constants above 5\% of the
+          slowest fitted decay rate. We break ties using a penalty that favours sparsity.
+    \item \textbf{Spread.} We report the largest distance in signal space between the point
+          estimate and any other feasible solution found, in the same units as the error.
+          This requires a random search of the feasible set. The \carh{} runs omit this
+          search and do not report spread.
+    \item \textbf{Rate ranges.} We report the range of each rate constant across the feasible
+          solutions found.
+    \item \textbf{Lack of fit (LOF).} We divide the residual variance of the kinetic fit by
+          the residual variance of a rank-$n$ SVD. The ratio is close to 1 when a first-order
+          model fits, and we flag values above 1.02.
+\end{itemize}
+
+The global fit fixes the decay lifetimes. The constraints determine which states and
+mechanisms are consistent with those lifetimes.
+
+\subsection{Test system: \carh{} structures and kinetic model}
+\label{sec:methods-test-system}
+
+We built the test system from structures of the cobalamin-binding domain of the \carh{}
+photoreceptor \cite{RiosSantacruz2026}. We used the dark structure (\gls{pdb}~9S06) and
+five intermediates, labelled I1--I5 in order of the original experimental delays: 9S08 (10~ns),
+9S09 (300~ns), 9S0A (100~$\mu$s), 9S0B (3~ms) and 9S0J (10~ms).
+
+We assigned synthetic kinetics for the tests, independent of the kinetics of the real
+receptor. At $t = 0$, a fraction $b$ of the molecules was triggered while the rest
+remained dark. Triggered molecules passed sequentially from dark through I1--I5 with no
+return to dark within the time window. The five step lifetimes were 1~ns, 54.8~ns,
+5.48~$\mu$s, 548~$\mu$s and 5.48~ms. Successive lifetimes differ by factors of 10 to 100,
+which helps separate the kinetic steps.
+
+We used cleaned models that differed from the dark structure only at the cofactors and at
+residues within 8~\AA{} of the cofactor. These were the only residues that moved by more than
+0.75~\AA{} RMS across the four chains (15--17 residues per intermediate). We computed the
+complex structure factors of each state with Gemmi \cite{Wojdyr2022} and obtained the
+structure factors at each delay as population-weighted sums.
+
+\planned{Figure showing CarH structures with different atomic motions}
+
+\subsection{Measurement errors}
+\label{sec:errors}
+
+\subsubsection{Errors from deposited datasets}
+\label{sec:errors-pdb}
+
+At each target resolution ($d = 1.0$, 1.5, 2.0, 2.5 and 3.0~\AA), we chose three
+error-donor datasets from the \gls{pdb}. The donor structures contained 2,500--15,000
+protein atoms. Their overall and outer-shell $\langle I/\sigma\rangle$ and mean $B$ factors
+were close to the \gls{pdb} medians at $d$. We required at least 2\% of the deposited
+intensities to be negative to exclude datasets with truncated weak reflections. The donors
+are listed in Supplementary Table~\ref{tab:donors}.
+
+We divided the donor reflections among 20 shells in $u = s^2/s_{\max}^2$, with $s = 1/d$.
+For each donor reflection, we expressed its uncertainty relative to the mean intensity
+in its shell,
+\begin{equation}
+    \epsilon = \frac{\sigma(I)}{\langle I \rangle_{\mathrm{shell}}}.
+    \label{eq:eps}
+\end{equation}
+For each simulated reflection, we chose a donor reflection at random from the 24 nearest
+in intensity rank within the same shell. We used its $\epsilon$ to set the simulated
+uncertainty,
+\begin{equation}
+    \sigma(I) = \epsilon\,\langle I_{\mathrm{sim}} \rangle_{\mathrm{shell}}.
+    \label{eq:sigma}
+\end{equation}
+This transferred the donor's shell-wise $\langle I/\sigma\rangle$, intensity dependence
+of the uncertainties and resolution limit. We selected the matching donor reflection
+using the error-free dark intensities and used the same match for every dataset in the
+series. Before transferring the uncertainties, we shifted the simulated $B$ factors by a
+constant so that their mean matched the \gls{pdb} median at $d$.
+
+We generated observed intensities by adding Gaussian noise,
+\begin{equation}
+    I_{\mathrm{obs}} = I + \sigma(I) Z, \qquad Z \sim \mathcal{N}(0, 1),
+    \label{eq:iobs}
+\end{equation}
+and converted them to amplitudes and their uncertainties by French--Wilson scaling
+\cite{French1978}. The simulated dark datasets reproduced the donors' overall
+$\langle I/\sigma\rangle$ to within 3\% for 13 of the 15 donors and within 12\% for all
+15. They reproduced the outer-shell $\langle I/\sigma\rangle$ to within 25\% and also
+reproduced the fraction of negative intensities.
+
+We generated one dark dataset per series, so its errors were shared by every difference.
+We simulated the measurement at each delay independently and cycled through the three
+donors at each resolution across replicates.
+
+\subsubsection{Counting errors in a fixed beamtime}
+\label{sec:errors-counting}
+
+To simulate a three-day beamtime (\S\ref{sec:feasibility}), we scaled the uncertainties
+according to the number of indexed patterns $n$ in each dataset. We multiplied $\sigma(I)$ from
+Eq.~\eqref{eq:sigma} by
+\begin{equation}
+    k(n) = k_0 \left(\frac{n_0}{n}\right)^{1/2},
+    \label{eq:kn}
+\end{equation}
+with $k_0 = 3.8$ at $n_0 = 16{,}000$ patterns, calibrated against $\Riso$ values from
+real \carh{} diffraction data. This gave $k = 0.42$ for the pooled dark with 1.3 million
+patterns. For delays with approximately 130,000, 65,000 and 43,000 patterns, the
+corresponding factors were 1.33, 1.89 and 2.31.
+
+To measure the contribution from errors alone, we computed \Riso{} between a dark
+dataset with the same number of patterns as one delay and the pooled dark. Across
+resolutions of 1.5--3.0~\AA, this gave 5.7--6.8\%, 7.3--8.8\% and 8.5--10.4\% for
+10, 20 and 30 delays, respectively. We added no systematic error between datasets.
+
+\subsection{Scoring}
+\label{sec:scoring}
+
+We supplied the analysis with the number of states ($n = 6$, dark and I1--I5), the true
+initial populations $\mathbf{p}_0$, and the dark map. The analysis recovered five
+lifetimes, the state populations and the difference map of each intermediate.
+
+The first scoring metric was the \emph{pooled lifetime error},
+\begin{equation}
+    \delta_\tau
+    = \exp\left(
+        \left[
+            \frac{1}{5} \sum_{j=1}^{5}
+            \ln^2\!\left(\frac{\tau_j}{\tau_j^{\mathrm{true}}}\right)
+        \right]^{1/2}
+    \right) - 1,
+    \label{eq:lifetime-error}
+\end{equation}
+where $\tau_j$ is the inverse of the recovered rate constant for step $j$ of the true
+scheme. We compared lifetimes in step order, so assigning a lifetime to the wrong step
+counts as an error. If any step had no positive recovered rate constant, we assigned an
+error above 1000\% and counted the run as failed.
+
+The second metric was the \emph{fraction of triggered molecules in the wrong state},
+\begin{equation}
+    f_{\mathrm{wrong}}(t)
+    = \frac{1}{2} \sum_j \left| p_j(t) - p_j^{\mathrm{true}}(t) \right|,
+    \label{eq:wrong-state}
+\end{equation}
+which we averaged over the delays.
+
+For each condition, we report the median and interquartile range across ten replicates.
+We treated a median pooled lifetime error of 10\% or less as a successful kinetic analysis.
+We compared data types on the same noisy replicates using paired Wilcoxon signed-rank tests
+with the Holm correction for multiple comparisons.
