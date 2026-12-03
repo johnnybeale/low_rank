@@ -70,74 +70,48 @@
 \section{Introduction}
 \label{sec:intro}
 
-Proteins are dynamic machines, cycling between conformations to carry out their functions.
 Proteins conduct chemistry, transmit and interpret information, transport matter around cells,
-and interact with the outside world -- all dynamic features. To study this dynamism,
-time-resolved experiments are necessary. In recent years, both spectroscopic and
-crystallographic readouts have contributed greatly to our understanding of protein dynamics,
-especially when applied to photoactive systems, which can be triggered with an optical pulse.
-Spectroscopic and crystallographic experiments are two important approaches to studying protein
-dynamics and are the focus of this paper.
+and interact with the outside world -- all dynamic processes. Time-resolved experiments enable
+direct access to this dynamism.
+Time-resolved spectroscopy and crystallography, in particular, have proven especially effective in
+revealing the mechanisms of photoactive systems, where the dynamics of interest can be triggered
+with temporal precision using a pulse of light. Other perturbations, such as rapid mixing with
+substrate or changes in temperature, provide effective alternative methods for initiating reactions.
 
-Time-resolved experiments trigger some dynamics of interest, often with a flash of light or rapid
-mixing of two reactants. The experiment then follows an ensemble\footnote{%
-    Single-molecule experiments can reveal even more information about the dynamics of a system
-    than ensemble measurements. Here, we consider only ensemble-averaged experiments and the
-    complications of mixtures an ensemble creates.}
-of reacting proteins as they transition through a series of intermediate states before reaching
-a final resting state. Due to their ensemble nature, the experimental readouts from these
-experiments are characterised by mixtures of signals from each of these contributing states.
-
-Therefore, methods that can separate these mixtures and reveal reliable information regarding
-the underlying intermediates, their experimental signatures, and timescales of interconversion
+In any ensemble-averaged time-resolved experiment,
+an ensemble of reacting proteins is monitored as the proteins transition through a series of
+intermediate states before reaching a final resting state. Due to this ensemble nature, the
+experimental readouts from these experiments are characterised by mixtures of signals from each
+of these contributing states. Therefore, methods that can separate these mixtures and reveal
+reliable information regarding the underlying intermediates, their experimental signatures,
+and timescales of interconversion
 are of significant interest.
 
-Two common experiments make this paradigm concrete: time-resolved spectroscopy and time-resolved
-crystallography. In time-resolved spectroscopy, a reaction of interest is initiated, most
-commonly with an optical pulse that drives a photochemical reaction. After the system evolves
-for a delay \(t\), a second pulse of light probes it. If this probe pulse is broad-spectrum white
-light that is spectrally resolved, an entire spectrum is obtained. Repeating the experiment for
-many delays builds up a picture of the system's dynamics.
-
-Time-resolved experiments trigger reactions in an ensemble of molecules, typically with an optical
-pulse or rapid mixing, and then probe the ensemble after a series of delays \cite{Branden2021}.
-Each measurement averages the signals from all states populated at that delay. The states, their
-signals and the rates connecting them must be inferred from these mixtures.
-
-For light-triggered reactions, \gls{ta} spectroscopy is a standard method for measuring
-time-resolved kinetics \cite{Berera2009,Ruckebusch2012}. It records the change in absorbance
-(\DA{}) across a spectrum over hundreds of delays, from femtoseconds to milliseconds.
-Lifetimes and kinetic schemes inferred from \gls{ta} data can guide complementary experiments such
-as time-resolved crystallography \cite{RiosSantacruz2026}. With independent evidence, they have
-helped explain light-driven processes such as photosynthesis \cite{Berera2009}. The combination
-of dense time sampling and broad spectral coverage makes \gls{ta} a useful test of what even
-favourable data can reveal.
-
-The signal from \(n\) states, including the reference (dark) state, at delay \(t\) is
+The signal from \(n\) states, including the initial (dark) state, at delay \(t\) after reaction
+initiation is
 \begin{equation}
     \mathbf{x}(t) = \sum_{j=1}^{n} \mathbf{a}_j p_j(t),
     \label{eq:mixture}
 \end{equation}
 where \(\mathbf{a}_j\) is the signal of pure state \(j\), and \(p_j(t)\) is its population at that
-delay. For \(m\) channels (e.g. wavelengths) and \(T\) delays, the signals form the columns of the
-\(m \times T\) matrix \(X = AP\). The \(n\) columns of \(A\) contain the state signals, and
-the \(T\) columns of \(P\) contain the state populations at each delay
+delay. For \(m\) observed channels (e.g.\ wavelengths) and \(T\) delays, the signals form the
+columns of the \(m \times T\) matrix \(X = AP\). The \(n\) columns of \(A\) contain the state
+signals, and the \(T\) columns of \(P\) contain the state populations at each delay
 \cite{Henry1992,Schmidt2003,Eckart1936}.
 
 Although \(X\) may contain thousands of measurements, each column combines the same \(n\) state
-signals, with \(n \ll m,T\). The noise-free matrix therefore has rank at most \(n\). A singular
+signals, with \(n \ll m,T\). The noise-free matrix therefore has rank at most \(n\), and a singular
 value decomposition (SVD) of the measured data can separate the significant components from
-much of the noise \cite{Henry1992}. The number of significant components estimates how many
-independent signals the data resolve. The low rank alone cannot determine \(A\) and \(P\).
+much of the noise \cite{Henry1992}.
 
 At delay \(t\), the corresponding column of \(P\) is the population vector \(\mathbf{p}(t)\).
 Under first-order kinetics,
 \begin{equation}
     \frac{d\mathbf{p}}{dt} = K \mathbf{p},
 \end{equation}
-where \(K\) is the \(n \times n\) rate matrix and the off-diagonal element \(K_{ij}\) is the rate
-constant for the step from state \(j\) to state \(i\). If the eigenvalues \(\lambda_\ell\) of \(K\)
-are real and distinct, as they are for the schemes considered here, then
+where \(K\) is the \(n \times n\) rate matrix composed of elements \(K_{ji}\) containing the rate
+constants for transitions from state \(i\) to state \(j\). Under generally applicable
+assumptions about molecular systems, this equation has the following solution:
 \begin{equation}
     \mathbf{p}(t)
         = \sum_{\ell=1}^{n}
@@ -146,10 +120,9 @@ are real and distinct, as they are for the schemes considered here, then
           e^{\lambda_\ell t},
     \label{eq:PMB}
 \end{equation}
-where \(\boldsymbol{\psi}_\ell\) and \(\boldsymbol{\phi}_\ell\) are the right and left eigenvectors
-of \(K\), normalised so that
-\(\langle\boldsymbol{\phi}_\ell,\boldsymbol{\psi}_k\rangle=\delta_{\ell k}\).
-The vector \(\mathbf{p}_0\) gives the initial populations \cite{BerberanSantos1990}.
+where \(\lambda_\ell\) are the (negative, real) eigenvalues of \(K\), and \(\boldsymbol{\psi}_\ell\)
+and \(\boldsymbol{\phi}_\ell\) are the right and left eigenvectors. The vector \(\mathbf{p}_0\)
+gives the initial populations \cite{BerberanSantos1990}.
 
 Each term in Eq.~\eqref{eq:PMB} is a fixed vector multiplied by an exponential. Let the columns
 of \(M\) be the vectors
@@ -161,57 +134,40 @@ Then
     X = AP = AME = DE, \qquad
     D = AM.
 \]
-For spectroscopic data, the columns of \(D\) are the decay-associated spectra
-\cite{vanStokkum2004}. A global fit estimates \(E\) and \(D\) from the data \cite{Golub1973}.
-Recovering the pure-state signals as \(A = DM^{-1}\) requires an invertible \(M\), which depends
-on the kinetic scheme and initial populations.
+In the spectroscopy field, the columns of \(D\) are called \emph{decay-associated spectra}
+\cite{vanStokkum2004}. Given an estimate of the total number of states \(n\) (e.g.\ from SVD),
+these decay-associated spectra can be estimated without further assumptions using nonlinear
+least squares. Specifically, the eigenvalues \(\lambda_\ell\) and elements of the matrix \(D\) are fitted
+to the data matrix \(X\) given the known set of time delays, \(\{t_k\}\).
 
-Most \gls{trmx} experiments sample a few delays chosen to capture particular intermediates
-\cite{Branden2021}. Each delay requires a complete diffraction dataset, often from thousands
-of crystals measured at an \gls{xfel} or synchrotron. The resulting maps are often interpreted
-as snapshots. Typically, only about 10--20\% of the molecules in a crystal are triggered.
-Nevertheless, as in \gls{ta} spectroscopy, each observation represents a mixture of states.
+The decay-associated spectra, however, contain a mixture of signals from each relevant state.
+Recovering the much more interesting pure-state signals as \(A = DM^{-1}\) requires factoring
+\(X = AME\), which is not possible without further assumptions about the structure of the problem
+(see Appendix~\ref{app:low-rank}).
 
-Let \(b\) be the fraction of triggered molecules (the occupancy). The measured crystal contains a
-fraction \(1-b\) of untriggered molecules in the reference state, with structure factors \(\Fref\).
-The other fraction has average structure factors \(\FTS(t)\). Its members occupy states with
-populations \(p_j(t)\) that sum to one, so
-\begin{equation}
-    \begin{aligned}
-        \FTS(t) &= \sum_{j=1}^{n} p_j(t)\,\mathbf{F}_j, \\
-        \Ftrig(t) &= (1-b)\,\Fref + b\,\FTS(t).
-    \end{aligned}
-\end{equation}
-Subtracting the reference and using \(\sum_j p_j(t) = 1\) gives
-\begin{equation}
-    \begin{aligned}
-        \Delta\mathbf{F}(t)
-            &= \Ftrig(t) - \Fref \\
-            &= b \sum_{j=1}^{n} p_j(t)\,(\mathbf{F}_j - \Fref).
-    \end{aligned}
-\end{equation}
-By linearity of the Fourier transform, the corresponding difference density is
-\begin{equation}
-    \Delta\rho(t) = b \sum_{j=1}^{n} p_j(t)\,\Delta\rho_j,
-    \qquad
-    \Delta\rho_j = \rho_j - \rhoref.
-    \label{eq:diffmap}
-\end{equation}
+A sufficiently strong constraint can be provided by assuming a kinetic model, such as the
+parsimonious linear scheme \(A \to B \to \dots \to S_n\), where each step is first-order and
+irreversible. This assumption is sufficiently strong to unambiguously factor \(X\) into
+\(A\), \(M\) and \(E\). Of course, the accuracy of that factorisation rests on the linear
+model accurately describing the underlying protein dynamics.
 
-The difference density follows the mixture model in Eq.~\eqref{eq:mixture}, with
-\(\mathbf{a}_j = b\,\Delta\rho_j\) and the same populations. The difference-map series therefore
-has the same upper bound on rank as a series of absolute signals. Experimentally, \FoFo{} maps
-approximate this difference density using amplitude differences and reference phases.
-Because \(b\) and \(\Delta\rho_j\) enter Eq.~\eqref{eq:diffmap} as a product, the difference
-data alone cannot distinguish a small occupancy with large structural changes from a larger
-occupancy with smaller changes. They can still constrain lifetimes, the relative populations
-within the triggered fraction and the shapes of the state difference maps.
+Due to their explanatory power, these low-rank methods are standard practice in time-resolved
+spectroscopy. They have not been widely adopted in time-resolved crystallography. Modern
+spectroscopy experiments are able to readily collect thousands of time delays, each producing
+a high-quality readout, ensuring that the resulting data matrix is in fact low-rank. By contrast,
+at present, \gls{trmx} experiments are data-limited and sample a few delays chosen to capture
+particular intermediates \cite{Branden2021}. This is due to the fact that each delay requires
+a complete diffraction dataset, often from thousands of crystals measured at an \gls{xfel}
+or synchrotron.
 
-We use simulated \gls{ta} data to illustrate which aspects of a kinetic fit depend on the
-assumed scheme. For the crystallographic tests, we simulate \gls{trmx} data from deposited
-structures of the \emph{Thermus thermophilus} photoreceptor CarH under an assigned sequential
-scheme \cite{RiosSantacruz2026}. We use \gls{pdb} entries at each target resolution to set the
-mean \(B\) factor and model measurement errors. The Results address four questions.
+This situation, however, is poised to change. First, \gls{trmx} experiments are becoming
+increasingly efficient, which means that in ideal cases it is possible to collect more time points
+than latent states. Second, and more impactfully, specific \gls{xfel} sources that host many
+\gls{trmx} experiments are undergoing upgrades to become high-repetition-rate sources, in principle
+enabling experiments that currently run at approximately 100~Hz to operate at tens of kilohertz.
+
+Anticipating these improvements, we set out to use simulated data to answer a number of practical
+questions related to the application of low-rank methods to \gls{trmx} data, specifically:
 
 \begin{enumerate}
     \item \textbf{What are the consequences of assuming a rate model?
@@ -233,7 +189,9 @@ mean \(B\) factor and model measurement errors. The Results address four questio
 
 \section{Materials and methods}
 
-The full methods are given in Appendix~\ref{app:methods}.
+To answer these questions, we simulated \gls{trmx} data under an assigned sequential scheme using
+deposited structures of the \emph{Thermus thermophilus} photoreceptor CarH, which was the focus
+of a prominent recent \gls{trmx} study \cite{RiosSantacruz2026}.
 
 \begin{itemize}
     \item \textbf{Spectroscopic example.}
@@ -299,7 +257,7 @@ validate the assignment of spectra to states or establish which transitions are 
         (\textit{d}) The same data fitted with the true scheme,
         \(k_{\mathrm{AB}} = k_{\mathrm{BA}}\).
         The lower panels show the root-mean-square residual over all delays at each
-        wavelength as a percentage of maximum \(\lvert\DA\rvert\). Dotted lines indicate the
+        wavelength as a percentage of the maximum \(\lvert\DA\rvert\). Dotted lines indicate the
         noise level. The residuals in (\textit{c}) and (\textit{d}) are identical because both
         schemes have the same two lifetimes.}
     \label{fig:ta-example}
@@ -320,6 +278,41 @@ standard nonnegative matrix factorisation cannot be applied directly to signed d
 
 \subsection{Which inputs work best for low-rank methods?}
 \label{sec:res-inputs}
+
+Let \(b\) be the fraction of triggered molecules (the occupancy). The measured crystal contains a
+fraction \(1-b\) of untriggered molecules in the reference state, with structure factors \(\Fref\).
+The other fraction has average structure factors \(\FTS(t)\). Its members occupy states with
+populations \(p_j(t)\) that sum to one, so
+\begin{equation}
+    \begin{aligned}
+        \FTS(t) &= \sum_{j=1}^{n} p_j(t)\,\mathbf{F}_j, \\
+        \Ftrig(t) &= (1-b)\,\Fref + b\,\FTS(t).
+    \end{aligned}
+\end{equation}
+Subtracting the reference and using \(\sum_j p_j(t) = 1\) gives
+\begin{equation}
+    \begin{aligned}
+        \Delta\mathbf{F}(t)
+            &= \Ftrig(t) - \Fref \\
+            &= b \sum_{j=1}^{n} p_j(t)\,(\mathbf{F}_j - \Fref).
+    \end{aligned}
+\end{equation}
+By linearity of the Fourier transform, the corresponding difference density is
+\begin{equation}
+    \Delta\rho(t) = b \sum_{j=1}^{n} p_j(t)\,\Delta\rho_j,
+    \qquad
+    \Delta\rho_j = \rho_j - \rhoref.
+    \label{eq:diffmap}
+\end{equation}
+
+The difference density follows the mixture model in Eq.~\eqref{eq:mixture}, with
+\(\mathbf{a}_j = b\,\Delta\rho_j\) and the same populations. The difference-map series therefore
+has the same upper bound on rank as a series of absolute signals. Experimentally, \FoFo{} maps
+approximate this difference density using amplitude differences and reference phases.
+Because \(b\) and \(\Delta\rho_j\) enter Eq.~\eqref{eq:diffmap} as a product, the difference
+data alone cannot distinguish a small occupancy with large structural changes from a larger
+occupancy with smaller changes. They can still constrain lifetimes, the relative populations
+within the triggered fraction and the shapes of the state difference maps.
 
 We used the same \carh{} series (\(b = 30\%\), 28 delays, 1.0--3.0~\AA) to compare six inputs
 for kinetic analysis, with and without simulated measurement errors:
@@ -490,7 +483,7 @@ reaches the threshold at 2.0~\AA. At 3.0~\AA, the best result is 17\%, with 30 d
 \(b = 30\%\).
 
 In this simulation, a three-day beamtime can support kinetic analysis at 2.0~\AA{} with
-30 delays and occupancy of at least 20\%. At 2.5~\AA, errors approach 10\% at 30\% occupancy
+30 delays and an occupancy of at least 20\%. At 2.5~\AA, errors approach 10\% at 30\% occupancy
 with 20--30 delays.
 
 These errors describe a simulation with structurally distinct intermediates and widely

@@ -83,9 +83,9 @@ Substituting Eq.~\eqref{eq:eigendecomposition} into Eq.~\eqref{eq:state-mix} giv
     \label{eq:x-eigendecomposition}
 \end{equation}
 
-Let $\Psi$ be the matrix of right eigenvectors and $M$ their matrix after scaling each column by
-its contribution to the initial population. Let $E$ contain the exponentials sampled at delays
-$t_s$. In the notation of the main text,
+Let $\Psi$ be the matrix of right eigenvectors and let $M$ be the matrix obtained by scaling each
+column by its contribution to the initial population. Let $E$ contain the exponentials sampled at
+delays $t_s$. In the notation of the main text,
 \[
     M = \Psi\,\operatorname{diag}(\Psi^{-1}\mathbf{p}_0),
     \qquad
@@ -215,7 +215,7 @@ cannot recover all state signals.
 
 \subsection*{Nonnegative matrix factorisation}
 
-Nonnegative matrix factorisation (NMF) is widely used in signal processing and analysis of
+Nonnegative matrix factorisation (NMF) is widely used in signal processing and the analysis of
 spectral mixtures \cite{Lee1999,Lee2001,Cichocki2009}. It seeks an approximate factorisation
 \[
     X \approx AP,
@@ -226,7 +226,7 @@ where the inequalities apply element by element.
 
 Populations are nonnegative, as are suitable absolute signals such as ideal absorbances and
 electron densities. NMF can therefore be useful for such data. Difference signals can have
-either sign and cannot in general be modelled by this factorisation. The nonnegativity constraint
+either sign and cannot, in general, be modelled by this factorisation. The nonnegativity constraint
 can make components easier to interpret. It has been used for blind source separation in
 spectroscopy \cite{Yakimov2021}, but it does not by itself guarantee a unique factorisation or
 specify a kinetic scheme.
