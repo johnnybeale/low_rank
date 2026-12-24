@@ -58,7 +58,6 @@
 \maketitle
 
 \begin{abstract}
-    % TJ note: Lead with a practical introduction.
     \planned{Abstract to be written.}
 \end{abstract}
 
@@ -73,22 +72,21 @@
 Proteins conduct chemistry, transmit and interpret information, transport matter around cells,
 and interact with the outside world -- all dynamic processes. Time-resolved experiments enable
 direct access to this dynamism.
-Time-resolved spectroscopy and crystallography, in particular, have proven especially effective in
-revealing the mechanisms of photoactive systems, where the dynamics of interest can be triggered
-with temporal precision using a pulse of light. Other perturbations, such as rapid mixing with
-substrate or changes in temperature, provide effective alternative methods for initiating reactions.
+In particular, time-resolved spectroscopy and crystallography, have proven especially effective in
+revealing molecular mechanisms as a function of time \cite{Berera2009,Branden2021}.
 
-In any ensemble-averaged time-resolved experiment,
-an ensemble of reacting proteins is monitored as the proteins transition through a series of
-intermediate states before reaching a final resting state. Due to this ensemble nature, the
+These experiments trigger a reaction or process of interest with an initial perturbation matched to the protein system of interest. Photoactive systems, which can be triggered with a pulse of light, are an archetypical case \cite{Ihee2005}. Other perturbations, such as rapid mixing with
+substrate \cite{Olmos2018} or changes in temperature \cite{Wolff2023}, provide effective alternative methods for initiating reactions. In each case, the trigger induces dynamics in an ensemble of proteins, which evolve as a function of time through a series of
+intermediate states before reaching a final resting state. In general, the experiment reads out an average of the ensemble over a short window of time.
+
+Due to this ensemble nature, the
 experimental readouts from these experiments are characterised by mixtures of signals from each
 of these contributing states. Therefore, methods that can separate these mixtures and reveal
 reliable information regarding the underlying intermediates, their experimental signatures,
 and timescales of interconversion
 are of significant interest.
 
-The signal from \(n\) states, including the initial (dark) state, at delay \(t\) after reaction
-initiation is
+Under the common assumption that each protein's behavior is independent from the other members of the ensemble, the signal from \(n\) possible intermediates, including the initial (dark) state, at delay \(t\) after reaction initiation is a linear combination
 \begin{equation}
     \mathbf{x}(t) = \sum_{j=1}^{n} \mathbf{a}_j p_j(t),
     \label{eq:mixture}
@@ -104,14 +102,15 @@ signals, with \(n \ll m,T\). The noise-free matrix therefore has rank at most \(
 value decomposition (SVD) of the measured data can separate the significant components from
 much of the noise \cite{Henry1992}.
 
-At delay \(t\), the corresponding column of \(P\) is the population vector \(\mathbf{p}(t)\).
+More insight can be gained by considering the temporal evolution of the states, that is \(p_j(t)\). At delay \(t\), the corresponding column of \(P\) is the population vector \(\mathbf{p}(t)\).
 Under first-order kinetics,
 \begin{equation}
     \frac{d\mathbf{p}}{dt} = K \mathbf{p},
 \end{equation}
-where \(K\) is the \(n \times n\) rate matrix composed of elements \(K_{ji}\) containing the rate
-constants for transitions from state \(i\) to state \(j\). Under generally applicable
-assumptions about molecular systems, this equation has the following solution:
+where \(K\) an the \(n \times n\) \emph{rate matrix} composed of off-diagonal elements \(K_{ji}\) containing the rate
+constants for transitions from state \(i\) to state \(j\) and diagonal elements \( K_ii = - \sum_{j \neq i} K_{ji} \).
+
+This equation has the following solution (see Appendix~\ref{app:low-rank}, Eq.~\eqref{eq:eigendecomposition}):
 \begin{equation}
     \mathbf{p}(t)
         = \sum_{\ell=1}^{n}
@@ -124,47 +123,47 @@ where \(\lambda_\ell\) are the (negative, real) eigenvalues of \(K\), and \(\bol
 and \(\boldsymbol{\phi}_\ell\) are the right and left eigenvectors. The vector \(\mathbf{p}_0\)
 gives the initial populations \cite{BerberanSantos1990}.
 
-Each term in Eq.~\eqref{eq:PMB} is a fixed vector multiplied by an exponential. Let the columns
+Each term in the summand of Eq.~\eqref{eq:PMB} is a fixed vector multiplied by an exponential. Let the columns
 of \(M\) be the vectors
 \(\boldsymbol{\psi}_\ell \langle \boldsymbol{\phi}_\ell, \mathbf{p}_0 \rangle\),
-and let \(E_{\ell k} = e^{\lambda_\ell t_k}\) be the exponential for mode \(\ell\) at delay \(t_k\).
+and let \(E_{\ell k} = e^{\lambda_\ell t_k}\) be the exponential for mode \(\ell\) at a discrete time delay \(t_k\).
 Then
 \[
     P = ME, \qquad
     X = AP = AME = DE, \qquad
     D = AM.
 \]
-In the spectroscopy field, the columns of \(D\) are called \emph{decay-associated spectra}
+Spectroscopists refer to the columns of \(D\) as \emph{decay-associated spectra}
 \cite{vanStokkum2004}. Given an estimate of the total number of states \(n\) (e.g.\ from SVD),
 these decay-associated spectra can be estimated without further assumptions using nonlinear
 least squares. Specifically, the eigenvalues \(\lambda_\ell\) and elements of the matrix \(D\) are fitted
 to the data matrix \(X\) given the known set of time delays, \(\{t_k\}\).
 
-The decay-associated spectra, however, contain a mixture of signals from each relevant state.
-Recovering the much more interesting pure-state signals as \(A = DM^{-1}\) requires factoring
-\(X = AME\), which is not possible without further assumptions about the structure of the problem
+The decay-associated spectra, however, contain a mixture of signals from each relevant state; while descriptive of the experimental signal, they cannot be interpreted mechanistically.
+Recovering the much more interesting pure-state signals \(A = DM^{-1}\) requires factoring
+\(X = AME\). Unfortunately, this factorization is not unique without additional constraints provided by prior or additional knowledge about the system of interest
 (see Appendix~\ref{app:low-rank}).
 
 A sufficiently strong constraint can be provided by assuming a kinetic model, such as the
-parsimonious linear scheme \(A \to B \to \dots \to S_n\), where each step is first-order and
+parsimonious linear scheme \(A \to B \to \dots \to S_n \) (see Appendix~\ref{app:low-rank}, Fig.~\ref{fig:linear-parallel}), where each step is first-order and
 irreversible. This assumption is sufficiently strong to unambiguously factor \(X\) into
-\(A\), \(M\) and \(E\). Of course, the accuracy of that factorisation rests on the linear
+\(A\), \(M\) and \(E\).
+Of course, the accuracy of that factorisation rests on the linear
 model accurately describing the underlying protein dynamics.
 
 Due to their explanatory power, these low-rank methods are standard practice in time-resolved
-spectroscopy. They have not been widely adopted in time-resolved crystallography. Modern
+spectroscopy \cite{vanStokkum2004,Ruckebusch2012}. They have not, however, been widely adopted in time-resolved crystallography. Notably, modern
 spectroscopy experiments are able to readily collect thousands of time delays, each producing
 a high-quality readout, ensuring that the resulting data matrix is in fact low-rank. By contrast,
-at present, \gls{trmx} experiments are data-limited and sample a few delays chosen to capture
-particular intermediates \cite{Branden2021}. This is due to the fact that each delay requires
-a complete diffraction dataset, often from thousands of crystals measured at an \gls{xfel}
-or synchrotron.
+contemporary \gls{trmx} experiments are data-limited and sample a few delays chosen to capture
+particular intermediates \cite{Branden2021}. Because signal-to-noise improves with more averaged crystals per timepoint, experimenters are faced with a fundamental tradeoff: concentrating data in a few time delays produces higher quality datasets at the cost of coverage in the time domain.
+Therefore, most experimenters aim to collect high-redundancy timepoints consisting of tens to hundreds of thousands of crystals, limiting current studies to order ten time delays per experiment.
 
 This situation, however, is poised to change. First, \gls{trmx} experiments are becoming
 increasingly efficient, which means that in ideal cases it is possible to collect more time points
-than latent states. Second, and more impactfully, specific \gls{xfel} sources that host many
+than latent states \cite{Pandey2020}. Second, and more impactfully, specific \gls{xfel} sources that host many
 \gls{trmx} experiments are undergoing upgrades to become high-repetition-rate sources, in principle
-enabling experiments that currently run at approximately 100~Hz to operate at tens of kilohertz.
+enabling experiments that currently run at approximately 100~Hz to operate at tens of kilohertz \cite{Mous2025}.
 
 Anticipating these improvements, we set out to use simulated data to answer a number of practical
 questions related to the application of low-rank methods to \gls{trmx} data, specifically:
@@ -172,58 +171,66 @@ questions related to the application of low-rank methods to \gls{trmx} data, spe
 \begin{enumerate}
     \item \textbf{What are the consequences of assuming a rate model?
         What can we do without one?}
+        % NOTE for TJ: we set up the intro saying it will all be TR-MX, but then do some spectroscopy stuff
+        % we need to fix that
         We compare two schemes on the same \gls{ta} data and examine what the data can
         constrain when no particular scheme is imposed (Section~\ref{sec:res-rate-model}).
-    \item \textbf{Which inputs work best for low-rank methods?}
+    \item \textbf{Which input data or maps work best for low-rank methods?}
         We compare difference maps, amplitude differences and intensity differences,
         with and without weighting (Section~\ref{sec:res-inputs}).
-    \item \textbf{How should we spend the data budget:
+    \item \textbf{How should one spend a data collection budget:
         more time points or higher-quality data at each?}
         We vary the number of delays and test how the trade-off changes when each
         additional delay reduces the number of patterns per dataset
         (Section~\ref{sec:feasibility}).
-    \item \textbf{What errors should we expect?}
+    \item \textbf{What errors and failure modes should we expect when applying low-rank methods?}
         We compare recovered lifetimes and populations with the simulated values across a
         range of occupancies, resolutions and delay counts (Section~\ref{sec:res-errors}).
 \end{enumerate}
 
 \section{Materials and methods}
 
-To answer these questions, we simulated \gls{trmx} data under an assigned sequential scheme using
-deposited structures of the \emph{Thermus thermophilus} photoreceptor CarH, which was the focus
-of a prominent recent \gls{trmx} study \cite{RiosSantacruz2026}.
+To answer these questions, we conducted a series of simulations and interrogated how well
+low-rank approaches were able to recover the known underlying kinetics. Here, we provide a
+high-level description of the simulations conducted, details are provided in
+Appendix~\ref{app:methods}.
 
-\begin{itemize}
-    \item \textbf{Spectroscopic example.}
-        We fitted the same simulated \gls{ta} dataset with a sequential scheme, a partly
-        reversible scheme and \gls{ckd} without a fixed scheme
-        (Appendix~\ref{sec:methods-ta-example}).
-    \item \textbf{Kinetic analysis.}
-        We used a global fit by variable projection to estimate the lifetimes and decay-associated
-        signals. \Gls{ckd} then searched for rate matrices, populations and state signals
-        consistent with the fit. The constraints were population conservation, a known initial
-        state when available, nonnegative rate constants and a lower bound on absolute signals
-        (Appendix~\ref{sec:ckd}).
-    \item \textbf{Simulated test system.}
-        We used deposited \carh{} structures for the dark state and five intermediates.
-        Triggered molecules followed a prescribed sequential scheme. At each delay, the
-        structure factors were population-weighted sums of the state structure factors
-        (Appendix~\ref{sec:methods-test-system}).
-    \item \textbf{Measurement errors.}
-        We transferred intensity uncertainties from real diffraction data by matching reflections
-        within resolution shells by intensity rank. We added Gaussian noise and converted
-        intensities to amplitudes by French--Wilson scaling \cite{French1978}. All delays in a
-        series shared a single dark measurement (Appendix~\ref{sec:errors-pdb}).
-    \item \textbf{Fixed beamtime.}
-        We split a fixed number of indexed patterns between the pooled dark and the measured
-        delays. Intensity uncertainties scaled with the inverse square root of the number of
-        patterns in each dataset (Appendix~\ref{sec:errors-counting}).
-    \item \textbf{Scoring.}
-        We compared recovered and simulated lifetimes step by step and measured the fraction
-        of triggered molecules assigned to the wrong state. We report medians and interquartile
-        ranges over ten replicates per condition. We defined success as a median pooled lifetime
-        error of 10\% or less (Appendix~\ref{sec:scoring}).
-\end{itemize}
+First, to examine how the assumption of a rate model influences the recovery of pure-state spectra,
+we simulated \gls{ta} data for the kinetic scheme \(A \rightleftarrows B \to C\). 
+% NOTE for TJ: rewrite the next two sentences so they make sense
+We used the
+lifetimes obtained from a single global fit to recover the spectra of A, B and C, first
+allowing the reverse step and then omitting it. We also analysed these data by \gls{ckd},
+which retains the assumption of first-order kinetics but leaves open which states
+interconvert.
+% NOTE for Astra: let's give a high-level description of how CKD works
+
+Second, we simulated a \gls{trmx} experiment, drawing on a recent study of the \emph{Thermus thermophilus}
+photoreceptor CarH (\carh{}), which provided realistic structures of a dark state and five
+intermediates \cite{RiosSantacruz2026}. 
+% NOTE for Astra: add a 1 sentence summary of CarH's function
+We assumed that the triggered molecules passed
+through these intermediates in succession and assigned an arbitrary but realistic lifetime to each step. At each
+% NOTE for Astra: specify the range of timescales (be concise)
+% NOTE for Astra: confirm, did we use simulated or experimental structure factors?
+delay, we averaged the experimental structure factors of the individual states according to their
+populations, including the contribution of the untriggered molecules. We modelled
+measurement errors using uncertainties from deposited diffraction datasets of comparable
+resolution.
+
+We applied \gls{ckd} to difference electron density maps, amplitude differences and
+intensity differences, in each case with and without weighting. We compared the recovered
+lifetimes and populations with the known values as we varied the resolution, the fraction
+of molecules triggered and the number of time delays. 
+
+To examine the trade-off between
+time sampling and data quality, we further simulated experiments with a fixed allocation of
+beamtime. 
+% NOTE for Astra: explain how this was done in ~1 sentence -- were individual diffraction patterns simulated and merged, or were the noise stats manipulated? Give some numbers about how many timepoints / images / etc.
+In these experiments, sampling more delays meant collecting fewer diffraction
+patterns at each delay.
+
+We then used these simulations to gain an understanding of the capabilities and limitations of low-rank methods to interpret \gls{trmx} experiments.
 
 \section{Results}
 
