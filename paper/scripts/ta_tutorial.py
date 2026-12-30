@@ -7,8 +7,11 @@ assumed scheme fits equally well with different spectra.
 
 Run from the repository root:  .venv/bin/python paper/scripts/ta_tutorial.py
 Writes paper/figures/fig1_ta_intro.pdf, paper/figures/csv/fig1*.csv and
-paper/ta_numbers.json.
+paper/ta_numbers.json. Run python -m paper.scripts.ta_figure afterwards to
+build the six-panel manuscript figure from these tables.
 """
+from __future__ import annotations
+
 import json
 import os
 import sys
@@ -131,9 +134,7 @@ json.dump(num, open("paper/ta_numbers.json", "w"), indent=1)
 print(json.dumps(num, indent=1))
 
 # ---------------------------------------------------------------- figure (Introduction, Figure 1)
-for f in os.listdir(CSV):                       # remove CSVs from earlier versions of this figure
-    if f.startswith(("figTA_", "fig1")):
-        os.remove(f"{CSV}/{f}")
+# Overwrite only this script's tables, preserving the separate Prism, SVD and NMF data.
 fig = plt.figure(figsize=(6.5, 5.4))
 gs = fig.add_gridspec(4, 2, height_ratios=[3, 0.75, 3, 1], hspace=0.1)
 axes = np.empty((2, 2), dtype=object)

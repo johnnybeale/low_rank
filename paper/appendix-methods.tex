@@ -13,6 +13,12 @@ mixture at 301 wavelengths from 400 to 700~nm and 120 logarithmically spaced del
 to 1000~ps. We added Gaussian noise with a standard deviation of 1\% of the peak absolute
 noise-free signal.
 
+For NMF, we added the ground-state spectrum back to the noisy difference spectra.
+We fitted three components by least squares using L-BFGS-B with 24 random initialisations,
+constraining both factors to be nonnegative and retaining negative observations due to noise.
+After fitting, we matched the recovered spectra to the true absolute spectra by maximising
+the sum of their pairwise cosine similarities and rescaled each by least squares.
+
 We estimated two lifetimes by fitting the simulated spectra to two exponentials and a
 constant. For the sequential fit, we used the inverse lifetimes as the rate constants,
 with the faster step assigned first. For the reversible fit, we set the forward and

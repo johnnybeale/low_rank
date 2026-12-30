@@ -166,7 +166,7 @@ spectroscopy \cite{vanStokkum2004,Ruckebusch2012}. They have not, however, been 
 spectroscopy experiments are able to readily collect thousands of time delays, each producing
 a high-quality readout, ensuring that the resulting data matrix is in fact low-rank. By contrast,
 contemporary \gls{trmx} experiments are data-limited and sample a few delays chosen to capture
-particular intermediates \cite{Branden2021}. Because signal-to-noise improves with more averaged crystals per timepoint, experimenters are faced with a fundamental tradeoff: concentrating data in a few time delays produces higher quality datasets at the cost of coverage in the time domain.
+particular intermediates \cite{Branden2021}. Because signal-to-noise improves with more averaged crystals per timepoint, experimenters are faced with a fundamental trade-off: concentrating data in a few time delays produces higher quality datasets at the cost of coverage in the time domain.
 Therefore, most experimenters aim to collect high-redundancy timepoints consisting of tens to hundreds of thousands of crystals, limiting current studies to order ten time delays per experiment.
 
 This situation, however, is poised to change. First, \gls{trmx} experiments are becoming
@@ -200,6 +200,8 @@ questions related to the application of low-rank methods to \gls{trmx} data, spe
 
 \section{Materials and methods}
 
+\subsection{Simulations to benchmark and understand low-rank methods}
+
 To answer these questions, we conducted a series of simulations and interrogated how well
 low-rank approaches were able to recover the known underlying kinetics. Here, we provide a
 high-level description of the simulations conducted, details are provided in
@@ -230,6 +232,66 @@ populations, including the contribution of the untriggered molecules. We modelle
 measurement errors using uncertainties from deposited diffraction datasets of comparable
 resolution.
 
+\subsection{Constrained kinetic decomposition: a general but powerful first choice low-rank method}
+\label{sec:methods-ckd}
+
+Suppose, for example, that we wish to determine from our \gls{ta} data whether molecules in
+state B can return to state A. In assuming the linear scheme \(A \to B \to C\), we have,
+of course, already answered this question. How well can we constrain the rate constant
+for this step, \(k_{\mathrm{BA}}\), if we assume first-order kinetics but leave open
+which states interconvert? Our approach draws on studies of the range of feasible
+solutions in multivariate curve resolution \cite{Golshan2016}, in particular those
+employing kinetic constraints \cite{Sawall2012,Schroder2016}, and on posterior
+analysis in \gls{trmx}~\cite{Schmidt2004}.
+
+Recall from Section~\ref{sec:intro} that a global fit to the data \(X \simeq DE\) leaves
+the matrix \(M\) relating the fitted exponentials to the state populations undetermined.
+Let \(\Lambda = \operatorname{diag}(\lambda_1,\ldots,\lambda_{n-1},0)\), where the last
+entry corresponds to the time-independent signal. Since the columns of \(M\) are proportional
+to the right eigenvectors of \(K\) (Eq.~\eqref{eq:PMB}), \(KM = M\Lambda\).
+For any invertible \(n \times n\) matrix
+\(M\) we can therefore construct a candidate set of pure-state signals, populations and
+microscopic rate constants,
+\begin{equation}
+    A = DM^{-1}, \qquad P = ME, \qquad K = M\Lambda M^{-1}.
+    \label{eq:ckd}
+\end{equation}
+Since \(AP = (DM^{-1})(ME) = DE\), all these solutions give the same residuals.
+
+Which of these solutions are physically meaningful? The populations must sum to one at
+all delays, so the contribution of each decaying exponential to this sum must vanish.
+We also know the initial populations \(\mathbf{p}_0\) in both simulations. At \(t=0\)
+each exponential is unity. Since \(P = ME\), these two conditions give, respectively,
+\[
+    \mathbf{1}^{\mathsf T}M = (0,\ldots,0,1), \qquad M\mathbf{1} = \mathbf{p}_0,
+\]
+where \(\mathbf{1}\) is a column vector of ones. The first condition imposes \(n\) independent
+constraints and the second a further \(n-1\), since the initial populations already sum to one.
+This leaves just \((n-1)^2\) free parameters in \(M\), i.e.\ four for our \gls{ta} example
+and 25 for \carh{}, irrespective of the number of wavelengths or grid points in a map.
+
+In \gls{ckd} we hold \(D\) and \(E\) fixed and vary \(M\) subject to these constraints.
+We further require nonnegative microscopic rate constants
+(\(K_{ji} \geq 0\) for \(i \neq j\)) and physically permissible pure-state signals.
+For example, a negative difference absorbance is quite common at wavelengths where the
+ground state absorbs, but the absolute absorbance of each intermediate must be nonnegative.
+Similarly, for difference electron density maps we place a lower bound on the electron
+density obtained by extrapolating to unit occupancy (Table~\ref{tab:constraints}).
+Appendix~\ref{sec:ckd} details the search and the tolerances we allow for experimental errors.
+
+What additional information does this give us? From an SVD we can estimate how many
+independent signals are detectable and how their amplitudes vary with time
+(Appendix~\ref{app:low-rank}). A global fit gives the decay lifetimes, each of which
+may depend on several microscopic rate constants \cite{vanStokkum2004}. Nonnegative matrix
+factorisation (NMF) requires both the absolute signals and the populations to be nonnegative
+\cite{Lee1999}, but leaves the populations at different delays free to vary independently.
+In \gls{ckd} we additionally require that a single rate matrix \(K\) describe the evolution
+of these populations. In a target analysis we specify which transitions are allowed
+\cite{vanStokkum2004}. Leaving this choice open in \gls{ckd} allows us to examine the
+range of each microscopic rate constant across the solutions found.
+In our example, finding even one physically permissible solution with \(k_{\mathrm{BA}}=0\)
+would establish that the data do not require a reverse step.
+
 We applied \gls{ckd} to difference electron density maps, amplitude differences and
 intensity differences, in each case with and without weighting. We compared the recovered
 lifetimes and populations with the known values as we varied the resolution, the fraction
@@ -246,71 +308,86 @@ patterns at each delay.
 
 We then used these simulations to gain an understanding of the capabilities and limitations of low-rank methods to interpret \gls{trmx} experiments.
 
-We used Claude Opus 5.5 (Anthropic) to help write the simulation and analysis code,
-including the routines for fitting the kinetics and tabulating the results for plotting.
-We used Codex (OpenAI, GPT-6) to compare the reported results with the stored simulation
-outputs and the code used to analyse them.
-
 \section{Results}
 
 \subsection{What are the consequences of assuming a rate model? What can we do without one?}
 \label{sec:res-rate-model}
 
-
-
-First, we employed a toy model to build our intuition regarding the consequences of asserting a (potentially erroneous) kinetic model, and what can be learned from low-rank decompositions without making any further assumptions using SVD and NMF. Together, these methods provide a hierarchy: SVD, fitting decay-associated spectra, NMF, and finally a fitting full global rate model -- making additional assumptions and providing progressively more insight, so long as those assumptions are correct.
+First, we employed a toy model to build our intuition regarding the consequences of asserting
+a (potentially erroneous) kinetic scheme. We began by asking what could be learnt from SVD,
+global analysis and NMF. We then employed \gls{ckd} (Section~\ref{sec:methods-ckd}) to examine
+how well we could constrain the microscopic rate constants without specifying which states
+interconvert. Finally, we examined how the choice of kinetic scheme influenced the recovery
+of pure-state spectra by target analysis.
 
 To qualitatively highlight this progression, we simulated \gls{ta} data for a partly reversible three-state reaction
-[Fig.~\ref{fig:ta-example}(\textit{a})]. Employing \gls{ta} data, rather than a simulated \gls{trmx} experiment is advantageous here for two reasons. First, the signals are one-dimensional and therefore simpler to inspect visually. 
-% NOTE for Astra: add citations after the statement that follows.
-Second, a significant body of work has already been done investigating rate model choice when analyzing \gls{ta} data.
+[Fig.~\ref{fig:ta-example}(\textit{a})]. Employing \gls{ta} data rather than a simulated \gls{trmx} experiment is advantageous here for two reasons. First, the signals are one-dimensional and therefore simpler to inspect visually.
+Second, a significant body of work has already been done investigating rate model choice when analysing \gls{ta} data \cite{vanStokkum2004,Muller2010,vanStokkumChrimson2023}.
 
-% NOTE for Astra: can we include SVD and NMF panels in \ref{fig:ta-example} and cross-reference them in this paragraph and the next? Note that we should employ NMF on the absolute spectra, NOT the difference spectra.
-% NOTE for Astra: please replace the "SYMBOL" statements below with the appropriate mathematical symbols from the introduction.
 The simplest analysis we can perform is to use SVD to estimate the number
-of detectable components (rates and states) and identify the signal and temporal subspaces they span. This requires no further assumptions beyond the fact that a number of observable intermediates exist that are populated with first-order kinetics. Similarly, one can fit a global model to recover the decay lifetimes (SYMBOL) and corresponding decay-associated spectra (SYMBOL). Note that these differ from the decomposed state signals (SYMBOL and microscopic rates (SYMBOL), which are typically the objects of interest. Applying a global fit to our simple three-state toy model yielded two lifetimes, 0.494 and 40.5~ps,
-and the corresponding decay-associated spectra [Fig.~\ref{fig:ta-example}(\textit{b})].
+of detectable components (rates and states) and identify the signal and temporal subspaces they span. This requires no further assumptions beyond the fact that a number of observable intermediates exist that are populated with first-order kinetics.
+For our simulated data, the third singular value was approximately 31 times as large as the fourth
+[Fig.~\ref{fig:ta-example}(\textit{b})], suggesting three detectable components.
+Similarly, one can fit a global model to recover the decay lifetimes \(\tau_\ell = -1/\lambda_\ell\)
+and corresponding decay-associated spectra (columns of \(D\)). Note that these differ from the
+decomposed state signals \(\mathbf{a}_j\) and microscopic rate constants \(K_{ji}\) (\(i \neq j\)),
+which are typically the objects of interest. Applying a global fit to our simple three-state toy model yielded two lifetimes, 0.494 and 40.5~ps,
+and the corresponding decay-associated spectra [Fig.~\ref{fig:ta-example}(\textit{c})].
 
 What can we infer if we leave open which states interconvert? For suitable positive signals, nonnegative matrix factorisation (NMF) can yield interpretable
 components (Appendix~\ref{app:low-rank}).
-% NOTE to Astra: below, cite CKD and explain how it differs from NMF in one sentence or phrase
-To demonstrate this, we applied \gls{ckd}, a constrained variant of NMF, to
-our toy model, retaining the assumption of first-order kinetics and imposing constraints
-on the populations, rate constants and absolute spectra (Appendix~\ref{sec:ckd}).
-Among the feasible solutions we found, the reverse rate constant \(k_{\mathrm{BA}}\)
+We applied NMF to the absolute spectra obtained by adding the ground-state spectrum back to
+the simulated difference spectra [Fig.~\ref{fig:ta-example}(\textit{d})].
+The two solutions we obtained had nearly identical root-mean-square residuals, yet the relative
+error in the spectrum of B was 3\% in one and 58\% in the other.
+
+In our NMF analysis, the populations at different delays were free to vary independently.
+What more can we learn if we require these populations to obey first-order kinetics?
+We therefore applied \gls{ckd} (Section~\ref{sec:methods-ckd}) to our simulated data,
+asking specifically whether the data required a reverse step from B to A.
+Interestingly, the preferred solution was the irreversible scheme \(A \to B \to C\),
+despite the fact that we had simulated a reversible first step. This is a consequence
+of \gls{ckd}'s preference for parsimonious kinetic schemes (Appendix~\ref{sec:ckd}).
+Among the feasible solutions we found, however, the reverse rate constant \(k_{\mathrm{BA}}\)
 ranged from 0 to \(1.05~\mathrm{ps}^{-1}\). The data are therefore consistent both with
 the absence of a reverse step and with the true rate constant of \(1.0~\mathrm{ps}^{-1}\).
-The range thus identifies an ambiguity in the mechanism that we can test independently.
+The range thus reveals an ambiguity in the mechanism that we can test independently.
 
-While nonnegative matrix factorisation is powerful, additional insight can be gained by assuming a kinetic scheme -- so long as that scheme is correct or approximately correct. 
-We used these same lifetimes to fit two kinetic schemes. We first assumed an irreversible
+To examine how this ambiguity affected the recovery of pure-state spectra, we performed
+a target analysis of the same data using two kinetic schemes. In both cases, we used
+the lifetimes obtained from the global fit. We first assumed an irreversible
 sequence of steps and then allowed the first step to proceed in either direction with
-equal forward and reverse rate constants [Fig.~\ref{fig:ta-example}(\textit{c}, \textit{d})].
-% NOTE for Astra: are the residuals really identical? perhaps a better word is "indistinguishable"?
-The two schemes gave identical residuals, yet predict very different spectra for
-intermediate B, with the prediction from the 
-sequential scheme qualitatively incorrect, while the reversible scheme is satisfactory. This simple exercise reminds us that a good global fit is a necessary but insufficient to validate the assignment of spectra to states or establish which transitions are present.
+equal forward and reverse rate constants [Fig.~\ref{fig:ta-example}(\textit{e}, \textit{f})].
+As expected (Section~\ref{sec:methods-ckd}), the two schemes gave identical residuals
+to numerical precision, yet predicted very different spectra for intermediate B.
+The relative error in the spectrum of B was 90\% for the irreversible scheme and only
+1.7\% for the reversible scheme. A good global fit is therefore necessary but insufficient
+to validate the assignment of spectra to states or establish which transitions are present.
 
-\begin{figure}[t]
+\begin{figure}[!htp]
     \centering
-    \includegraphics[width=0.8\textwidth]{figures/ta-example}
+    \includegraphics[width=\textwidth]{figures/ta-example}
     \caption{%
         Global and target analysis of transient absorption data.
         (\textit{a}) Simulated data for A~\(\rightleftarrows\)~B~\(\to\)~C,
         with \(k_{\mathrm{AB}} = k_{\mathrm{BA}} = 1~\mathrm{ps}^{-1}\) and
         \(k_{\mathrm{BC}} = 0.05~\mathrm{ps}^{-1}\). The data include a ground-state band at
         500~nm and 1\% noise, and are scaled to a maximum \(\lvert\DA\rvert\) of 1.
-        (\textit{b}) Decay-associated spectra from the global fit. The lifetimes are
+        (\textit{b}) First 12 singular values of the difference data, normalised to the largest.
+        (\textit{c}) Decay-associated spectra from the global fit. The lifetimes are
         0.494 and 40.5~ps, and \(\infty\) denotes the non-decaying component.
-        (\textit{c}) Evolution-associated difference spectra from a sequential scheme,
+        (\textit{d}) Absolute spectra from the NMF fit with the smallest residual (solid)
+        and the true spectra (dashed). Shading shows the range across 24 random initialisations.
+        (\textit{e}) Evolution-associated difference spectra from a sequential scheme,
         A~\(\to\)~B~\(\to\)~C (solid), with the true spectra (dashed). The incorrect kinetic
         scheme gives a 90\% error in the spectrum of B.
-        (\textit{d}) The same data fitted with the true scheme,
+        (\textit{f}) The same data fitted with the true scheme,
         \(k_{\mathrm{AB}} = k_{\mathrm{BA}}\).
         The lower panels show the root-mean-square residual over all delays at each
         wavelength as a percentage of the maximum \(\lvert\DA\rvert\). Dotted lines indicate the
-        noise level. The residuals in (\textit{c}) and (\textit{d}) are identical because both
-        schemes have the same two lifetimes.}
+        noise level. The residuals in (\textit{e}) and (\textit{f}) are identical to numerical
+        precision because both schemes span the same temporal subspace
+        (Section~\ref{sec:methods-ckd}).}
     \label{fig:ta-example}
 \end{figure}
 
