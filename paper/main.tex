@@ -4,6 +4,7 @@
 \usepackage[caption=false]{subfig}
 \usepackage{xcolor}
 \usepackage{array}
+\usepackage{url}
 \usepackage{parskip}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
@@ -45,17 +46,26 @@
 
 \title{Low-rank methods for time-resolved crystallography}
 
+\ifdefined\AnonymousReview
+\author{}
+\else
 \author{%
-    \name{J. Beale\textsuperscript{a}, M. Appleby\textsuperscript{b} and
-        T. Lane\textsuperscript{c}}
+    \name{John H. Beale\textsuperscript{a}, Martin V. Appleby\textsuperscript{b} and
+        Thomas J. Lane\textsuperscript{c}}
     \affil{%
-        \textsuperscript{a}Paul Scherrer Institut, Villigen, Switzerland
-        \planned{check affiliation};
-        \textsuperscript{b}\planned{M. Appleby: affiliation};
-        \textsuperscript{c}\planned{T. Lane: affiliation}}
+        \textsuperscript{a}Center for Photon Science, Paul Scherrer Institut, Villigen, Switzerland\\
+        \textsuperscript{b}University of Sheffield, Sheffield, UK\\
+        \textsuperscript{c}Deutsches Elektronen-Synchrotron DESY, Hamburg, Germany}
+    \affil{Corresponding author: Thomas J. Lane, \url{thomas.lane@desy.de}}
 }
+\fi
 
+\suppldatatrue % Suppress the template's automatic article history before publication.
 \maketitle
+
+\ifdefined\ManuscriptWords
+\noindent Word count (main text): \ManuscriptWords
+\fi
 
 \begin{abstract}
     \planned{Abstract to be written.}
@@ -86,7 +96,7 @@ reliable information regarding the underlying intermediates, their experimental 
 and timescales of interconversion
 are of significant interest.
 
-Under the common assumption that each protein's behavior is independent from the other members of the ensemble, the signal from \(n\) possible intermediates, including the initial (dark) state, at delay \(t\) after reaction initiation is a linear combination
+Under the common assumption that each protein's behaviour is independent from the other members of the ensemble, the signal from \(n\) possible intermediates, including the initial (dark) state, at delay \(t\) after reaction initiation is a linear combination
 \begin{equation}
     \mathbf{x}(t) = \sum_{j=1}^{n} \mathbf{a}_j p_j(t),
     \label{eq:mixture}
@@ -95,12 +105,12 @@ where \(\mathbf{a}_j\) is the signal of pure state \(j\), and \(p_j(t)\) is its 
 delay. For \(m\) observed channels (e.g.\ wavelengths) and \(T\) delays, the signals form the
 columns of the \(m \times T\) matrix \(X = AP\). The \(n\) columns of \(A\) contain the state
 signals, and the \(T\) columns of \(P\) contain the state populations at each delay
-\cite{Henry1992,Schmidt2003,Eckart1936}.
+\cite{Henry1992,Schmidt2003}.
 
 Although \(X\) may contain thousands of measurements, each column combines the same \(n\) state
 signals, with \(n \ll m,T\). The noise-free matrix therefore has rank at most \(n\), and a singular
 value decomposition (SVD) of the measured data can separate the significant components from
-much of the noise \cite{Henry1992}.
+much of the noise \cite{Henry1992,Eckart1936}.
 
 More insight can be gained by considering the temporal evolution of the states, that is \(p_j(t)\). At delay \(t\), the corresponding column of \(P\) is the population vector \(\mathbf{p}(t)\).
 Under first-order kinetics,
@@ -141,7 +151,7 @@ to the data matrix \(X\) given the known set of time delays, \(\{t_k\}\).
 
 The decay-associated spectra, however, contain a mixture of signals from each relevant state; while descriptive of the experimental signal, they cannot be interpreted mechanistically.
 Recovering the much more interesting pure-state signals \(A = DM^{-1}\) requires factoring
-\(X = AME\). Unfortunately, this factorization is not unique without additional constraints provided by prior or additional knowledge about the system of interest
+\(X = AME\). Unfortunately, this factorisation is not unique without additional constraints provided by prior or additional knowledge about the system of interest
 (see Appendix~\ref{app:low-rank}).
 
 A sufficiently strong constraint can be provided by assuming a kinetic model, such as the
@@ -161,7 +171,7 @@ Therefore, most experimenters aim to collect high-redundancy timepoints consisti
 
 This situation, however, is poised to change. First, \gls{trmx} experiments are becoming
 increasingly efficient, which means that in ideal cases it is possible to collect more time points
-than latent states \cite{Pandey2020}. Second, and more impactfully, specific \gls{xfel} sources that host many
+than latent states \cite{Pandey2020,Ihee2005}. Second, and more impactfully, specific \gls{xfel} sources that host many
 \gls{trmx} experiments are undergoing upgrades to become high-repetition-rate sources, in principle
 enabling experiments that currently run at approximately 100~Hz to operate at tens of kilohertz \cite{Mous2025}.
 
@@ -203,17 +213,19 @@ lifetimes obtained from a single global fit to recover the spectra of A, B and C
 allowing the reverse step and then omitting it. We also analysed these data by \gls{ckd},
 which retains the assumption of first-order kinetics but leaves open which states
 interconvert.
-% NOTE for Astra: let's give a high-level description of how CKD works
+Starting from the fitted lifetimes and decay-associated spectra, \gls{ckd} searches for
+rate matrices and pure-state spectra consistent with the initial populations, conservation
+of population and nonnegative rate constants and absorbances.
 
 Second, we simulated a \gls{trmx} experiment, drawing on a recent study of the \emph{Thermus thermophilus}
 photoreceptor CarH (\carh{}), which provided realistic structures of a dark state and five
 intermediates \cite{RiosSantacruz2026}. 
-% NOTE for Astra: add a 1 sentence summary of CarH's function
+In the dark, \carh{} represses the expression of genes involved in carotenoid biosynthesis,
+and light relieves this repression.
 We assumed that the triggered molecules passed
-through these intermediates in succession and assigned an arbitrary but realistic lifetime to each step. At each
-% NOTE for Astra: specify the range of timescales (be concise)
-% NOTE for Astra: confirm, did we use simulated or experimental structure factors?
-delay, we averaged the experimental structure factors of the individual states according to their
+through these intermediates in succession and assigned an arbitrary but realistic lifetime
+to each step (1~ns to 5.48~ms). At each delay, we averaged the structure factors
+calculated from the atomic models of the individual states according to their
 populations, including the contribution of the untriggered molecules. We modelled
 measurement errors using uncertainties from deposited diffraction datasets of comparable
 resolution.
@@ -226,26 +238,58 @@ of molecules triggered and the number of time delays.
 To examine the trade-off between
 time sampling and data quality, we further simulated experiments with a fixed allocation of
 beamtime. 
-% NOTE for Astra: explain how this was done in ~1 sentence -- were individual diffraction patterns simulated and merged, or were the noise stats manipulated? Give some numbers about how many timepoints / images / etc.
+We modelled the effect of merging \(N\) indexed patterns per delay by scaling the
+intensity uncertainties as \(N^{-1/2}\), with \(N = 129{,}600\), \(64{,}800\) or
+\(43{,}200\) for 10, 20 or 30 delays, respectively.
 In these experiments, sampling more delays meant collecting fewer diffraction
 patterns at each delay.
 
 We then used these simulations to gain an understanding of the capabilities and limitations of low-rank methods to interpret \gls{trmx} experiments.
+
+We used Claude Opus 5.5 (Anthropic) to help write the simulation and analysis code,
+including the routines for fitting the kinetics and tabulating the results for plotting.
+We used Codex (OpenAI, GPT-6) to compare the reported results with the stored simulation
+outputs and the code used to analyse them.
 
 \section{Results}
 
 \subsection{What are the consequences of assuming a rate model? What can we do without one?}
 \label{sec:res-rate-model}
 
-We simulated \gls{ta} data for a partly reversible three-state reaction
-[Fig.~\ref{fig:ta-example}(\textit{a})]. A global fit recovered two lifetimes, 0.494 and 40.5~ps,
-and their decay-associated spectra [Fig.~\ref{fig:ta-example}(\textit{b})]. We used those same
-lifetimes to fit a sequential scheme and a reversible scheme with equal forward and reverse
-rate constants for the first step. The two schemes gave identical residuals but very
-different spectra for intermediate B. After rescaling, its spectral error was 90\% under the
-sequential scheme and 1.7\% under the reversible scheme
-[Fig.~\ref{fig:ta-example}(\textit{c}, \textit{d})]. A good fit therefore cannot by itself
-validate the assignment of spectra to states or establish which transitions are present.
+
+
+First, we employed a toy model to build our intuition regarding the consequences of asserting a (potentially erroneous) kinetic model, and what can be learned from low-rank decompositions without making any further assumptions using SVD and NMF. Together, these methods provide a hierarchy: SVD, fitting decay-associated spectra, NMF, and finally a fitting full global rate model -- making additional assumptions and providing progressively more insight, so long as those assumptions are correct.
+
+To qualitatively highlight this progression, we simulated \gls{ta} data for a partly reversible three-state reaction
+[Fig.~\ref{fig:ta-example}(\textit{a})]. Employing \gls{ta} data, rather than a simulated \gls{trmx} experiment is advantageous here for two reasons. First, the signals are one-dimensional and therefore simpler to inspect visually. 
+% NOTE for Astra: add citations after the statement that follows.
+Second, a significant body of work has already been done investigating rate model choice when analyzing \gls{ta} data.
+
+% NOTE for Astra: can we include SVD and NMF panels in \ref{fig:ta-example} and cross-reference them in this paragraph and the next? Note that we should employ NMF on the absolute spectra, NOT the difference spectra.
+% NOTE for Astra: please replace the "SYMBOL" statements below with the appropriate mathematical symbols from the introduction.
+The simplest analysis we can perform is to use SVD to estimate the number
+of detectable components (rates and states) and identify the signal and temporal subspaces they span. This requires no further assumptions beyond the fact that a number of observable intermediates exist that are populated with first-order kinetics. Similarly, one can fit a global model to recover the decay lifetimes (SYMBOL) and corresponding decay-associated spectra (SYMBOL). Note that these differ from the decomposed state signals (SYMBOL and microscopic rates (SYMBOL), which are typically the objects of interest. Applying a global fit to our simple three-state toy model yielded two lifetimes, 0.494 and 40.5~ps,
+and the corresponding decay-associated spectra [Fig.~\ref{fig:ta-example}(\textit{b})].
+
+What can we infer if we leave open which states interconvert? For suitable positive signals, nonnegative matrix factorisation (NMF) can yield interpretable
+components (Appendix~\ref{app:low-rank}).
+% NOTE to Astra: below, cite CKD and explain how it differs from NMF in one sentence or phrase
+To demonstrate this, we applied \gls{ckd}, a constrained variant of NMF, to
+our toy model, retaining the assumption of first-order kinetics and imposing constraints
+on the populations, rate constants and absolute spectra (Appendix~\ref{sec:ckd}).
+Among the feasible solutions we found, the reverse rate constant \(k_{\mathrm{BA}}\)
+ranged from 0 to \(1.05~\mathrm{ps}^{-1}\). The data are therefore consistent both with
+the absence of a reverse step and with the true rate constant of \(1.0~\mathrm{ps}^{-1}\).
+The range thus identifies an ambiguity in the mechanism that we can test independently.
+
+While nonnegative matrix factorisation is powerful, additional insight can be gained by assuming a kinetic scheme -- so long as that scheme is correct or approximately correct. 
+We used these same lifetimes to fit two kinetic schemes. We first assumed an irreversible
+sequence of steps and then allowed the first step to proceed in either direction with
+equal forward and reverse rate constants [Fig.~\ref{fig:ta-example}(\textit{c}, \textit{d})].
+% NOTE for Astra: are the residuals really identical? perhaps a better word is "indistinguishable"?
+The two schemes gave identical residuals, yet predict very different spectra for
+intermediate B, with the prediction from the 
+sequential scheme qualitatively incorrect, while the reversible scheme is satisfactory. This simple exercise reminds us that a good global fit is a necessary but insufficient to validate the assignment of spectra to states or establish which transitions are present.
 
 \begin{figure}[t]
     \centering
@@ -270,26 +314,15 @@ validate the assignment of spectra to states or establish which transitions are 
     \label{fig:ta-example}
 \end{figure}
 
-We then applied \gls{ckd} to the same data without fixing the set of allowed transitions. The
-search retained first-order kinetics and imposed constraints on populations, rate constants
-and absolute spectra (Appendix~\ref{sec:ckd}). Among the feasible solutions it found, the
-reverse rate \(k_{\mathrm{BA}}\) ranged from 0 to \(1.05~\mathrm{ps}^{-1}\). This includes both
-the absence of a reverse step and the true rate of \(1.0~\mathrm{ps}^{-1}\). The range shows
-which parts of the mechanism remain ambiguous and can be tested with independent evidence.
-
-Without a rate law, SVD can still estimate the number of detectable components and identify the
-signal and temporal subspaces they occupy. Nonnegative matrix factorisation can give
-interpretable components for suitable absolute signals. These factors need not be unique, and
-standard nonnegative matrix factorisation cannot be applied directly to signed difference data
-(Appendix~\ref{app:low-rank}).
 
 \subsection{Which inputs work best for low-rank methods?}
 \label{sec:res-inputs}
 
-Let \(b\) be the fraction of triggered molecules (the occupancy). The measured crystal contains a
-fraction \(1-b\) of untriggered molecules in the reference state, with structure factors \(\Fref\).
-The other fraction has average structure factors \(\FTS(t)\). Its members occupy states with
-populations \(p_j(t)\) that sum to one, so
+Let \(b\) be the fraction of molecules in the crystal that we trigger (the occupancy).
+The remaining fraction \(1-b\) stays in the reference state, with structure factors \(\Fref\).
+At delay \(t\), the triggered molecules occupy a number of states with populations
+\(p_j(t)\) that sum to one. The average structure factors of the triggered molecules,
+\(\FTS(t)\), and of the crystal as a whole, \(\Ftrig(t)\), are therefore
 \begin{equation}
     \begin{aligned}
         \FTS(t) &= \sum_{j=1}^{n} p_j(t)\,\mathbf{F}_j, \\
@@ -312,14 +345,17 @@ By linearity of the Fourier transform, the corresponding difference density is
     \label{eq:diffmap}
 \end{equation}
 
-The difference density follows the mixture model in Eq.~\eqref{eq:mixture}, with
-\(\mathbf{a}_j = b\,\Delta\rho_j\) and the same populations. The difference-map series therefore
-has the same upper bound on rank as a series of absolute signals. Experimentally, \FoFo{} maps
-approximate this difference density using amplitude differences and reference phases.
+The difference density thus follows the mixture model in Eq.~\eqref{eq:mixture}, with
+\(\mathbf{a}_j = b\,\Delta\rho_j\) and the same populations. A series of difference maps
+has the same upper bound on its rank as a series of absolute signals. In practice, we
+approximate this difference density by calculating \FoFo{} maps from amplitude differences
+and reference phases \cite{Henderson1971}.
+
 Because \(b\) and \(\Delta\rho_j\) enter Eq.~\eqref{eq:diffmap} as a product, the difference
 data alone cannot distinguish a small occupancy with large structural changes from a larger
-occupancy with smaller changes. They can still constrain lifetimes, the relative populations
-within the triggered fraction and the shapes of the state difference maps.
+occupancy with smaller changes. We can, however, use these data to constrain the lifetimes,
+the relative populations within the triggered fraction and the shapes of the difference
+maps for the individual states.
 
 We used the same \carh{} series (\(b = 30\%\), 28 delays, 1.0--3.0~\AA) to compare six inputs
 for kinetic analysis, with and without simulated measurement errors:
@@ -345,32 +381,36 @@ for kinetic analysis, with and without simulated measurement errors:
     \label{fig:inputs}
 \end{figure}
 
-Without measurement errors, all three unweighted inputs recover the kinetics at every resolution
+In the absence of measurement errors, we recovered the kinetics at every resolution with
+all three unweighted inputs
 (Fig.~\ref{fig:si-errorfree}). Lifetime errors are 0.7--0.8\% for \(\Delta I\), 1.1--1.4\% for
 \FoFo{} maps and 2.2--2.5\% for \(\Delta F\). Intensity differences emphasise strong reflections,
 where the absolute changes are largest. However, these reflections also have the largest
-absolute uncertainties because \(\sigma(I)\) grows with \(I\). The advantage of \(\Delta I\)
-disappears when these errors are included (Fig.~\ref{fig:inputs}).
+absolute uncertainties because \(\sigma(I)\) grows with \(I\). Once we included measurement
+errors, the advantage of \(\Delta I\) disappeared (Fig.~\ref{fig:inputs}).
 
-Figure~\ref{fig:inputs} shows the pooled lifetime error (\textit{a}, \textit{b}) and the fraction
-of molecules assigned to the wrong state (\textit{c}, \textit{d}). For the populations, lifetimes
-and mechanisms at each resolution and for each input, see
-\planned{Supplementary Figures S1--S30}. Among the unweighted inputs, \FoFo{} maps yield
-significantly lower errors than the reciprocal-space inputs
+We compared the six inputs in terms of the pooled lifetime error
+[Fig.~\ref{fig:inputs}(\textit{a}, \textit{b})] and the fraction of molecules assigned to
+the wrong state [Fig.~\ref{fig:inputs}(\textit{c}, \textit{d})]. The populations, lifetimes
+and mechanisms for each input at each resolution are shown in
+\planned{Supplementary Figures S1--S30}.
+
+Of the three unweighted inputs, \FoFo{} maps gave significantly lower errors than either
+reciprocal-space input
 [Fig.~\ref{fig:inputs}(\textit{a}, \textit{c})]. One possible explanation is that the Fourier
 transform spreads errors across the unit cell, whereas the structural changes are concentrated
 near the cofactor. Restricting the analysis to that region may therefore improve the fit.
 
-Weighting reduces the kinetic fitting errors for all three inputs
-[Fig.~\ref{fig:inputs}(\textit{b}, \textit{d})] and narrows the gap between real- and
-reciprocal-space analyses. We detect no significant difference between \qFoFo{} maps and
-\(\Delta F/\sigma\) under these conditions. We use \qFoFo{} maps for the remaining tests,
-partly because they were more robust than \(\Delta F/\sigma\) in later analyses at lower
-occupancy or higher measurement error \planned{cite the robustness comparison}.
+Weighting reduced the errors in the kinetic fits for all three inputs
+[Fig.~\ref{fig:inputs}(\textit{b}, \textit{d})] and narrowed the gap between the real-
+and reciprocal-space analyses. Under these conditions, we found no significant difference
+between \qFoFo{} maps and \(\Delta F/\sigma\). We used \qFoFo{} maps for the remaining
+tests, partly because they were more robust than \(\Delta F/\sigma\) in later analyses
+at lower occupancy or higher measurement error \planned{cite the robustness comparison}.
 
-The choice of weighting also matters at high resolution. In the occupancy sweep, the
-\(q\)-weighted 1.0~\AA{} data show higher lifetime errors than the 1.5 and 2.0~\AA{} data at
-10--30\% occupancy [Fig.~\ref{fig:occ-delays}(\textit{a})]. At 1.0~\AA, \(q\) is close to
+The choice of weighting also matters at high resolution. At occupancies of 10--30\%,
+we obtained larger lifetime errors with \(q\)-weighted maps at 1.0~\AA{} than at
+1.5 or 2.0~\AA{} [Fig.~\ref{fig:occ-delays}(\textit{a})]. At 1.0~\AA, \(q\) is close to
 one for most reflections. In a separate comparison at 30\% occupancy and 28 delays, weighting
 the same maps by \(1/\sigma\) reduced the median lifetime error at 1.0~\AA{} from 1.9 to 0.8\%
 and left the result at 1.5~\AA{} unchanged \planned{Supplementary Table Sx}.
@@ -379,17 +419,21 @@ and left the result at 1.5~\AA{} unchanged \planned{Supplementary Table Sx}.
     more time points or higher-quality data at each?}
 \label{sec:feasibility}
 
-We first varied the number of delays at fixed occupancy (\(b = 30\%\)) to establish how much
-time sampling the six-state \carh{} fit needs [Fig.~\ref{fig:occ-delays}(\textit{b})].
+How many delays do we need to resolve the kinetics of the six-state \carh{} model?
+We first varied the number of delays while holding the occupancy fixed at \(b = 30\%\)
+[Fig.~\ref{fig:occ-delays}(\textit{b})]. With six delays, the analysis failed at every
+resolution, with a median lifetime error of 177\%.
 
-With six delays, the analysis fails at every resolution, with a median lifetime error of 177\%
-[Fig.~\ref{fig:occ-delays}(\textit{b})]. The global fit has six linear coefficients per map
-point, five for the exponential terms and one for the constant. With only six delays, any set
-of lifetimes that gives a full-rank sampled basis can interpolate the data, so the fit cannot
-distinguish those lifetimes. The fitted values stay at the initial guesses, the geometric
-means of adjacent delays. This fit therefore needs more than six delays. From eight delays
-onward, the median lifetime error is below 10\% at 1.0--2.5~\AA, whereas 3.0~\AA{} requires
-about 20 delays.
+To understand why, consider a single point in the map. In the global fit, we determine
+six linear coefficients at this point, one for each of the five exponentials and one
+for the constant term. With only six delays, any set of lifetimes for which the sampled
+basis has full rank allows us to interpolate the data exactly. We therefore cannot
+distinguish between these sets of lifetimes. The fitted values stay at the initial
+guesses, the geometric means of adjacent delays.
+
+We thus need more than six delays. At resolutions of 1.0--2.5~\AA, the median lifetime
+error fell below 10\% with eight or more delays. At 3.0~\AA, we needed about 20 delays
+to reach the same level of accuracy.
 
 \begin{figure}[t]
     \centering
@@ -408,10 +452,11 @@ about 20 delays.
     \label{fig:occ-delays}
 \end{figure}
 
-A fixed beamtime limits the number of patterns that can be collected. Allocating more patterns
-to one delay reduces its measurement errors and improves its \gls{snr}, while leaving fewer
-patterns for other delays. This trade-off matters when replacing a few well-measured snapshots
-of known intermediates with delays sampled across the reaction.
+In a fixed amount of beamtime, we can collect only a finite number of diffraction
+patterns. Collecting more patterns at one delay reduces the measurement errors and
+improves the \gls{snr} at that delay, but leaves fewer patterns for the others.
+Should we concentrate our measurements at a few delays chosen to capture known
+intermediates, or sample more delays over the course of the reaction?
 
 \begin{figure}[t]
     \centering
@@ -431,9 +476,9 @@ of known intermediates with delays sampled across the reaction.
     \label{fig:riso-fit}
 \end{figure}
 
-We quantified this trade-off in the \carh{} simulation using the three-day beamtime in
-Table~\ref{tab:beamtime}. The measurement errors depended on the number of indexed patterns
-per dataset (Appendix~\ref{sec:errors-counting}).
+To quantify this trade-off, we simulated a three-day \carh{} experiment
+(Table~\ref{tab:beamtime}). The measurement errors depended on the number of indexed
+patterns in each dataset (Appendix~\ref{sec:errors-counting}).
 
 \begin{table}
     \tbl{Parameters for the simulated \gls{trmx} beamtime.}{%
@@ -451,52 +496,60 @@ per dataset (Appendix~\ref{sec:errors-counting}).
     \label{tab:beamtime}
 \end{table}
 
-We compared schemes with 10, 20 and 30 delays [Fig.~\ref{fig:riso-fit}(\textit{a})]. At
-36,000 indexed patterns per hour, the three-day budget was about 2.6 million patterns. We
-allocated half to one pooled dark dataset and split the rest across delays, giving about
-130,000, 65,000 or 43,000 patterns per delay, respectively.
+At 36,000 indexed patterns per hour, we could collect about 2.6 million patterns in
+three days. We pooled half of these into a single dark dataset and divided the other
+half equally among 10, 20 or 30 delays [Fig.~\ref{fig:riso-fit}(\textit{a})]. This gave
+us approximately 130,000, 65,000 or 43,000 patterns per delay, respectively.
 
-Splitting the beamtime across more delays reduces the \gls{snr} of each individual dataset.
-Despite that reduction, lifetime estimates generally improve as the number of delays increases
-[Fig.~\ref{fig:riso-fit}(\textit{b})]. For this simulation, the gain in time sampling generally
-outweighed the loss of per-delay precision. The accuracy attainable with each allocation
-also depended on occupancy and resolution (Section~\ref{sec:res-errors}).
+Although the \gls{snr} at each delay decreased as we sampled more delays, our estimates
+of the lifetimes generally improved [Fig.~\ref{fig:riso-fit}(\textit{b})]. In these
+simulations, the benefit of sampling the reaction more densely generally outweighed the
+loss of precision at each delay. How accurately we could recover the lifetimes also
+depended on the occupancy and resolution (Section~\ref{sec:res-errors}).
 
 \subsection{What errors should we expect?}
 \label{sec:res-errors}
 
-We measured two kinds of error against the known \carh{} simulation: the pooled error in
-step lifetimes and the fraction of triggered molecules assigned to the wrong state
-(Appendix~\ref{sec:scoring}). In the occupancy sweep, we held the number of delays at 28
-[Fig.~\ref{fig:occ-delays}(\textit{a})]. The minimum occupancy for a median lifetime error
-below 10\% was 10\% at 1.5 and 2.0~\AA, 15\% at 1.0 and 2.5~\AA, and 20\% at 3.0~\AA.
-At \(b = 5\%\), median errors ranged from 12\% to 220\% across the five resolutions.
+Since we know the lifetimes and populations in the \carh{} simulations, we can ask
+how accurately we recover each. We measured the pooled error in the lifetimes of the
+individual steps and the fraction of triggered molecules assigned to the wrong state
+(Appendix~\ref{sec:scoring}).
 
-Figure~\ref{fig:occ-delays}(\textit{c}) shows a fit with 12\% lifetime error (2.5~\AA, eight
-delays). The recovered populations closely follow the true values, with 2\% of the molecules
-assigned to the wrong state. In Fig.~\ref{fig:occ-delays}(\textit{d}), the lifetime error is
-173\% (3.0~\AA, \(b = 5\%\)). The I3 lifetime is about two orders of magnitude too long, I4
-nearly disappears and 16\% of the molecules are assigned to the wrong state.
+We first varied the occupancy while holding the number of delays fixed at 28
+[Fig.~\ref{fig:occ-delays}(\textit{a})]. At \(b = 5\%\), the median lifetime error
+ranged from 12\% to 220\% across the five resolutions. To bring this error below 10\%,
+we needed an occupancy of at least 10\% at 1.5 and 2.0~\AA, 15\% at 1.0 and 2.5~\AA,
+and 20\% at 3.0~\AA.
 
-Figure~\ref{fig:decision} shows the fixed-beamtime errors at each occupancy and resolution.
+How do errors in the lifetimes affect the populations we recover? In the example in
+Fig.~\ref{fig:occ-delays}(\textit{c}) (2.5~\AA, eight delays), the lifetime error is 12\%,
+yet the recovered populations closely follow the true values. We assign only 2\% of
+the molecules to the wrong state. In the example in Fig.~\ref{fig:occ-delays}(\textit{d})
+(3.0~\AA, \(b = 5\%\)), the lifetime error is 173\%. The I3 lifetime is about two orders
+of magnitude too long, I4 nearly disappears and we assign 16\% of the molecules to the
+wrong state.
+
+Figure~\ref{fig:decision} shows how the lifetime errors depend on occupancy and resolution
+when we hold the beamtime fixed.
 At \(b = 5\%\), the median lifetime error exceeds 80\% for every scheme. At \(b = 10\%\), only
 the 1.5~\AA{} data approach the 10\% threshold, with errors of 11--21\%.
 
-At \(b = 20\%\) or 30\%, the 10-delay scheme reaches the threshold at 1.5~\AA{} for both
-occupancies and at 2.0~\AA{} for \(b = 30\%\) [Fig.~\ref{fig:decision}(\textit{a})].
+With 10 delays, we reach the threshold at 1.5~\AA{} for occupancies of both 20\% and
+30\%, and at 2.0~\AA{} for an occupancy of 30\% [Fig.~\ref{fig:decision}(\textit{a})].
 With 20 or 30 delays, the median error at 2.5~\AA{} and \(b = 30\%\) is about 10\%
 [Fig.~\ref{fig:decision}(\textit{b}, \textit{c})]. At \(b = 20\%\), only the 30-delay scheme
 reaches the threshold at 2.0~\AA. At 3.0~\AA, the best result is 17\%, with 30 delays and
 \(b = 30\%\).
 
-In this simulation, a three-day beamtime can support kinetic analysis at 2.0~\AA{} with
-30 delays and an occupancy of at least 20\%. At 2.5~\AA, errors approach 10\% at 30\% occupancy
-with 20--30 delays.
+In this simulation, three days of beamtime can therefore support a kinetic analysis at
+2.0~\AA{} with 30 delays and an occupancy of at least 20\%. At 2.5~\AA, the errors
+approach 10\% at 30\% occupancy with 20--30 delays.
 
-These errors describe a simulation with structurally distinct intermediates and widely
-separated lifetimes. The fits were given the true number of states, the initial populations
-and the dark map. These conditions matter when applying the results to experiments where
-the number of intermediates or the initial populations are uncertain.
+We simulated structurally distinct intermediates with widely separated lifetimes.
+We also supplied the true number of states, the initial populations and the dark map
+to the fitting algorithm. These assumptions matter when we apply the results to
+experiments in which the number of intermediates or their initial populations are
+uncertain.
 
 \begin{figure}[t]
     \centering
@@ -515,24 +568,41 @@ the number of intermediates or the initial populations are uncertain.
 
 \section{Conclusions}
 
-\section*{Data and code availability}
+\ifdefined\AnonymousReview\else
+\section*{ORCID}
 
-Code, stored results and figure data are in the project repository.
-\planned{Repository URL and archive DOI.} The structures are available from the \gls{pdb}
-under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
-
-\section*{Disclosure statement}
-
-\planned{Authors to confirm competing interests.}
-
-\section*{Use of AI tools}
-
-\planned{Check the journal's current policy. Suggested wording:}
-Code, analysis and drafting were prepared with assistance from Claude (Anthropic).
+John H. Beale \url{https://orcid.org/0000-0003-1171-2428}\\
+Martin V. Appleby \url{https://orcid.org/0000-0002-4936-4003}\\
+Thomas J. Lane \url{https://orcid.org/0000-0003-2627-4432}
+\fi
 
 \section*{Funding}
 
 \planned{Funding details.}
+
+\section*{Disclosure statement}
+
+The authors declare that they have no competing interests.
+
+\section*{Declaration of generative AI use}
+
+We used Claude Opus 5.5 (Anthropic) to assist with coding, data analysis and
+manuscript drafting. We used Codex (OpenAI, GPT-6) to help revise the text,
+check the results and references, and prepare the \LaTeX{} files for submission.
+The authors take responsibility for the content of the manuscript, including
+the accuracy of the references.
+
+\section*{Data and code availability}
+
+\ifdefined\AnonymousReview
+The repository link for the code, stored results and figure data is withheld for
+anonymous review.
+\else
+The code, stored results and figure data are available at
+\url{https://github.com/johnnybeale/low_rank} (revision \texttt{b1d376e}).
+\fi
+The structures are available from the \gls{pdb}
+under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
 
 \bibliographystyle{tfq}
 \bibliography{refs}
