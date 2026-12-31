@@ -215,13 +215,20 @@ The first scoring metric was the \emph{pooled lifetime error},
             \frac{1}{5} \sum_{j=1}^{5}
             \ln^2\!\left(\frac{\tau_j}{\tau_j^{\mathrm{true}}}\right)
         \right]^{1/2}
-    \right) - 1,
+    \right) - 1.
     \label{eq:lifetime-error}
 \end{equation}
-where $\tau_j$ is the inverse of the recovered rate constant for step $j$ of the true
-scheme. We compared lifetimes in step order, so assigning a lifetime to the wrong step
-counts as an error. If any step had no positive recovered rate constant, we assigned an
-error above 1000\% and counted the run as failed.
+We used this expression to assess two aspects of the kinetic analysis. First, we
+assessed how accurately we recovered the decay lifetimes, irrespective of their
+assignment to individual reaction steps. To do so, we ordered both the fitted and
+true decay lifetimes from shortest to longest before calculating the error
+[Fig.~\ref{fig:occ-delays}(\textit{a}, \textit{b}) and Supplementary Table~\ref{tab:input-robustness}].
+
+Second, we assessed how accurately we recovered the microscopic rate constants.
+In this case, we took $\tau_j = 1/K_{j+1,j}$ for each step $j$ of the simulated
+kinetic scheme, after matching the recovered state-specific signals to their true
+counterparts. Assigning a lifetime to the wrong step therefore incurs an error.
+If any step had no positive recovered rate constant, we counted the run as failed.
 
 The second metric was the \emph{fraction of triggered molecules in the wrong state},
 \begin{equation}

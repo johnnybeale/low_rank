@@ -56,7 +56,8 @@
         \textsuperscript{a}Center for Photon Science, Paul Scherrer Institut, Villigen, Switzerland\\
         \textsuperscript{b}University of Sheffield, Sheffield, UK\\
         \textsuperscript{c}Deutsches Elektronen-Synchrotron DESY, Hamburg, Germany}
-    \affil{Corresponding author: Thomas J. Lane, \url{thomas.lane@desy.de}}
+    \affil{Corresponding authors: John H. Beale, \url{john.beale@psi.ch}\\
+        \phantom{Corresponding authors: }Thomas J. Lane, \url{thomas.lane@desy.de}}
 }
 \fi
 
@@ -108,9 +109,7 @@ signals, and the \(T\) columns of \(P\) contain the state populations at each de
 \cite{Henry1992,Schmidt2003}.
 
 Although \(X\) may contain thousands of measurements, each column combines the same \(n\) state
-signals, with \(n \ll m,T\). The noise-free matrix therefore has rank at most \(n\), and a singular
-value decomposition (SVD) of the measured data can separate the significant components from
-much of the noise \cite{Henry1992,Eckart1936}.
+signals, with \(n \ll m,T\). The noise-free matrix therefore has rank at most \(n\) \cite{Henry1992,Eckart1936}.
 
 More insight can be gained by considering the temporal evolution of the states, that is \(p_j(t)\). At delay \(t\), the corresponding column of \(P\) is the population vector \(\mathbf{p}(t)\).
 Under first-order kinetics,
@@ -118,7 +117,7 @@ Under first-order kinetics,
     \frac{d\mathbf{p}}{dt} = K \mathbf{p},
 \end{equation}
 where \(K\) an the \(n \times n\) \emph{rate matrix} composed of off-diagonal elements \(K_{ji}\) containing the rate
-constants for transitions from state \(i\) to state \(j\) and diagonal elements \( K_ii = - \sum_{j \neq i} K_{ji} \).
+constants for transitions from state \(i\) to state \(j\) and diagonal elements \( K_{ii} = - \sum_{i \neq j} K_{ji} \).
 
 This equation has the following solution (see Appendix~\ref{app:low-rank}, Eq.~\eqref{eq:eigendecomposition}):
 \begin{equation}
@@ -137,13 +136,29 @@ Each term in the summand of Eq.~\eqref{eq:PMB} is a fixed vector multiplied by a
 of \(M\) be the vectors
 \(\boldsymbol{\psi}_\ell \langle \boldsymbol{\phi}_\ell, \mathbf{p}_0 \rangle\),
 and let \(E_{\ell k} = e^{\lambda_\ell t_k}\) be the exponential for mode \(\ell\) at a discrete time delay \(t_k\).
-Then
+Then, because \(X = AP\) and \(P = ME\),
 \[
-    P = ME, \qquad
-    X = AP = AME = DE, \qquad
-    D = AM.
+    \begin{tikzpicture}[
+        baseline=(A.base), inner sep=0pt, outer sep=0pt, font=\Large,
+        note/.style={font=\footnotesize, text=black, align=left},
+        guide/.style={draw=black!60, line width=0.4pt, rounded corners=2pt}]
+        \node (X) {\(X\)};
+        \node[anchor=base west] (eq) at (X.base east) {\({}={}\)};
+        \node[anchor=base west] (A) at (eq.base east) {\(A\)};
+        \node[anchor=base west] (M) at (A.base east) {\(M\)};
+        \node[anchor=base west] (E) at (M.base east) {\(E\rlap{.}\)};
+        \draw[guide] ([yshift=-3pt]X.south) |- ([xshift=-12pt,yshift=-12pt]X.south west)
+            node[note,left=4pt] {measured signals \((m\times T)\)};
+        \coordinate (labels) at ([xshift=12pt,yshift=-12pt]E.south east);
+        \draw[guide] ([yshift=-3pt]E.south) |- (labels)
+            node[note,right=4pt] {sampled exponentials \((n\times T)\)};
+        \draw[guide] ([yshift=-3pt]M.south) |- ([yshift=-14pt]labels)
+            node[note,right=4pt] {mode amplitudes in each state population \((n\times n)\)};
+        \draw[guide] ([yshift=-3pt]A.south) |- ([yshift=-28pt]labels)
+            node[note,right=4pt] {pure-state signals \((m\times n)\)};
+    \end{tikzpicture}
 \]
-Spectroscopists refer to the columns of \(D\) as \emph{decay-associated spectra}
+Spectroscopists refer to the columns of \(D \equiv AM\) as \emph{decay-associated spectra}
 \cite{vanStokkum2004}. Given an estimate of the total number of states \(n\) (e.g.\ from SVD),
 these decay-associated spectra can be estimated without further assumptions using nonlinear
 least squares. Specifically, the eigenvalues \(\lambda_\ell\) and elements of the matrix \(D\) are fitted
@@ -160,6 +175,9 @@ irreversible. This assumption is sufficiently strong to unambiguously factor \(X
 \(A\), \(M\) and \(E\).
 Of course, the accuracy of that factorisation rests on the linear
 model accurately describing the underlying protein dynamics.
+
+% NOTE to Astra: please add citations to the paragraph below.
+Numerous low-rank methods exist that exploit this theoretical understanding to gain insight into the fundamental dynamics of interest. These methods can be thought of as progressing from the most general, which require few assumptions but yield relatively little insight, to the most specific, which require numerous assumptions about the system of interest, but yield correspondingly more information \emph{if those assumptions are correct}. In a rough order, under the very general assumption that the system of interest consists of a discrete set of metastable states that interconvert with first-order kinetics, singular-value decomposition (SVD) can determine the number of states and rates \(n\), and recover the eigenvalues \(\lambda_\ell\) and fitting decay-associated spectra can recover \(D\). Adding the assumption that the state signals \(A \) are non-negative, one can use nonnegative matrix factorization (NMF) to estimate the state signals and populations at a set of discrete time-delays. Finally, assuming a rate model enables the full factorization \(A\), \(M\) and \(E\), but -- as we will show -- depends critically on asserting the correct rate model.
 
 Due to their explanatory power, these low-rank methods are standard practice in time-resolved
 spectroscopy \cite{vanStokkum2004,Ruckebusch2012}. They have not, however, been widely adopted in time-resolved crystallography. Notably, modern
@@ -181,8 +199,6 @@ questions related to the application of low-rank methods to \gls{trmx} data, spe
 \begin{enumerate}
     \item \textbf{What are the consequences of assuming a rate model?
         What can we do without one?}
-        % NOTE for TJ: we set up the intro saying it will all be TR-MX, but then do some spectroscopy stuff
-        % we need to fix that
         We compare two schemes on the same \gls{ta} data and examine what the data can
         constrain when no particular scheme is imposed (Section~\ref{sec:res-rate-model}).
     \item \textbf{Which input data or maps work best for low-rank methods?}
@@ -198,6 +214,9 @@ questions related to the application of low-rank methods to \gls{trmx} data, spe
         range of occupancies, resolutions and delay counts (Section~\ref{sec:res-errors}).
 \end{enumerate}
 
+In the course of our simulations, we identified what we believe a gap is in the suite of low-rank methods for time-resolved experiments. We introduce what we call constrained kinetic decomposition \gls{ckd}, a method that asserts that a master equation \(K\) governs the system's dynamics of interest, but instead of asserting a single rate model, considers the space of all rate models that are consistent with the observed data. We believe that \gls{ckd}, which is effectively an intermediate between NMF or fitting decay-associated spectra and asserting a single kinetic model, will better reflect the knowledge of experimentalists about their systems, and therefore prove useful in the decomposition of mixed data into interpretable scientific results.
+
+
 \section{Materials and methods}
 
 \subsection{Simulations to benchmark and understand low-rank methods}
@@ -212,7 +231,10 @@ we simulated \gls{ta} data for the kinetic scheme \(A \rightleftarrows B \to C\)
 % NOTE for TJ: rewrite the next two sentences so they make sense
 We used the
 lifetimes obtained from a single global fit to recover the spectra of A, B and C, first
-allowing the reverse step and then omitting it. We also analysed these data by \gls{ckd},
+allowing the reverse step and then omitting it. 
+
+% NOTE: we need to introduce CKD or link to it here
+We further analysed these data by \gls{ckd},
 which retains the assumption of first-order kinetics but leaves open which states
 interconvert.
 Starting from the fitted lifetimes and decay-associated spectra, \gls{ckd} searches for
@@ -390,11 +412,15 @@ to validate the assignment of spectra to states or establish which transitions a
     \label{fig:ta-example}
 \end{figure}
 
+Because of its general applicability, we used \gls{ckd} (Section~\ref{sec:methods-ckd})
+to study these questions in the context of the \carh{} simulations. In each case, we
+specified the number of states and their initial populations but left open which states
+interconvert.
 
 \subsection{Real or reciprocal space: which inputs work best for low-rank methods?}
 \label{sec:res-inputs}
 
-When applying low-rank methods in a \gls{trmx} context, there are many choices for the primary data format that all appear \emph{a priori} reasonable: the raw intensities, the structure factor amplitude estimates, isomorphous difference maps, or even extrapolated maps. Moreover, structure factor weighting schemes, denoising, and other statistical manipulations of the data that aim to suppress noise and thereby enhance signal can be applied either before or after low-rank decomposition. Analysing these choices analytically rapidly becomes unfeasibly complicated, so we turned to an empirical approach, analysing simulations, to produce pragmatic advice.
+When applying low-rank methods in a \gls{trmx} context, there are many choices for the data format to input into the method that all appear \emph{a priori} reasonable: raw intensities, structure factor amplitude estimates, isomorphous difference maps, or even extrapolated maps. Moreover, structure factor weighting schemes, denoising, and other statistical manipulations of the data that aim to suppress noise and thereby enhance signal can be applied either before or after low-rank decomposition. Analysing these choices analytically rapidly becomes unfeasibly complicated, so we turned to an empirical approach, analysing simulations, to produce pragmatic advice.
 
 First, let us be precise about the different data inputs we will analyse. Let \(b\) be the fraction of molecules in the crystal that we trigger (the occupancy).
 The remaining fraction \(1-b\) stays in the reference state, with structure factors \(\Fref\).
@@ -429,14 +455,8 @@ has the same upper bound on its rank as a series of absolute signals. In practic
 approximate this difference density by calculating \FoFo{} maps from amplitude differences
 and reference phases \cite{Henderson1971}.
 
-Because \(b\) and \(\Delta\rho_j\) enter Eq.~\eqref{eq:diffmap} as a product, the difference
-data alone cannot distinguish a small occupancy with large structural changes from a larger
-occupancy with smaller changes. We can, however, use these data to constrain the lifetimes,
-the relative populations within the triggered fraction and the shapes of the difference
-maps for the individual states.
-
 We used the same \carh{} series (\(b = 30\%\), 28 delays, 1.0--3.0~\AA) to compare six inputs
-for kinetic analysis, with and without simulated measurement errors:
+for \gls{ckd}, with and without simulated measurement errors:
 \begin{itemize}
     \item \textbf{Unweighted:}
         \FoFo{} maps, amplitude differences \(\Delta F = \lvert\Ftrig\rvert - \lvert\Fref\rvert\)
@@ -459,27 +479,29 @@ for kinetic analysis, with and without simulated measurement errors:
     \label{fig:inputs}
 \end{figure}
 
-In the absence of measurement errors, we recovered the kinetics at every resolution with
-all three unweighted inputs
-(Fig.~\ref{fig:si-errorfree}). Lifetime errors are 0.7--0.8\% for \(\Delta I\), 1.1--1.4\% for
-\FoFo{} maps and 2.2--2.5\% for \(\Delta F\). Intensity differences emphasise strong reflections,
-where the absolute changes are largest. However, these reflections also have the largest
-absolute uncertainties because \(\sigma(I)\) grows with \(I\). Once we included measurement
-errors, the advantage of \(\Delta I\) disappeared (Fig.~\ref{fig:inputs}).
+We repeated this comparison at five resolution limits, from 1.0 to 3.0~\AA{} in steps
+of 0.5~\AA. At each resolution, we simulated one series without measurement errors and
+ten with independently sampled measurement errors. We calculated all six inputs from
+the same simulated data in each case.
+
+% NOTE for TJ: think about the below -- do we need it?
+%In the absence of measurement errors, we recovered the kinetics at every resolution with all three unweighted inputs
+%(Fig.~\ref{fig:si-errorfree}). Lifetime errors are 0.7--0.8\% for \(\Delta I\), 1.1--1.4\% for
+%\FoFo{} maps and 2.2--2.5\% for \(\Delta F\). Intensity differences emphasise strong reflections,
+%where the absolute changes are largest. However, these reflections also have the largest
+%absolute uncertainties because \(\sigma(I)\) grows with \(I\). Once we included measurement
+%errors, the advantage of \(\Delta I\) disappeared (Fig.~\ref{fig:inputs}).
 
 We compared the six inputs in terms of the pooled lifetime error
 [Fig.~\ref{fig:inputs}(\textit{a}, \textit{b})] and the fraction of molecules assigned to
 the wrong state [Fig.~\ref{fig:inputs}(\textit{c}, \textit{d})]. The populations, lifetimes
 and mechanisms for each input at each resolution are shown in Supplementary
-Figures~\ref{fig:si-fofo}--\ref{fig:si-di-sigma}.
-
-Of the three unweighted inputs, \FoFo{} maps gave significantly lower errors than either
-reciprocal-space input
+Figures~\ref{fig:si-fofo}--\ref{fig:si-di-sigma}. Of the three unweighted inputs, \FoFo{} maps gave significantly lower errors than either reciprocal-space input
 [Fig.~\ref{fig:inputs}(\textit{a}, \textit{c})]. One possible explanation is that the Fourier
 transform spreads errors across the unit cell, whereas the structural changes are concentrated
 near the cofactor. Restricting the analysis to that region may therefore improve the fit.
 
-Weighting reduced the errors in the kinetic fits for all three inputs
+Error-based weighting reduced the errors in the kinetic fits for all three inputs
 [Fig.~\ref{fig:inputs}(\textit{b}, \textit{d})] and narrowed the gap between the real-
 and reciprocal-space analyses. Under these conditions, we found no significant difference
 between \qFoFo{} maps and \(\Delta F/\sigma\). At lower occupancies or with larger
@@ -488,60 +510,78 @@ lifetimes at 1.0~\AA{}, whereas \qFoFo{} maps generally gave smaller errors at
 1.5--2.5~\AA{} (Supplementary Table~\ref{tab:input-robustness}).
 We used \qFoFo{} maps for the remaining tests.
 
-The choice of weighting also matters at high resolution. At occupancies of 10--30\%,
-we obtained larger lifetime errors with \(q\)-weighted maps at 1.0~\AA{} than at
-1.5 or 2.0~\AA{} [Fig.~\ref{fig:occ-delays}(\textit{a})]. At 1.0~\AA, \(q\) is close to
-one for most reflections. In a separate comparison at 30\% occupancy and 28 delays, weighting
-the amplitude differences by \(1/\sigma\) in place of \(q\) before calculating the maps
-reduced the median lifetime error at 1.0~\AA{} from 1.9 to 0.8\%. At 1.5~\AA{}, both
-medians rounded to 0.65\% (Supplementary Table~\ref{tab:map-weights}).
+% NOTE for TJ and Astra: Revisit after Section 3.3. Check whether the larger lifetime
+% errors at 1.0~\AA{} persist when we control for the error donors and map weights.
+Interestingly, we did not always recover the kinetics more accurately at higher
+resolution. Over a range of occupancies, we obtained larger lifetime errors with
+\(q\)-weighted maps at 1.0~\AA{} than at 1.5~\AA{} [Fig.~\ref{fig:occ-delays}(\textit{a})].
+The choice of weighting scheme appears to contribute to this effect. At 30\% occupancy,
+weighting the amplitude differences by \(1/\sigma\) in place of \(q\) before calculating
+the maps more than halved the median lifetime error at 1.0~\AA{}, but made little
+difference at 1.5~\AA{} (Supplementary Table~\ref{tab:map-weights}).
 
 \subsection{How should we spend the data budget:
     more time points or higher-quality data at each?}
 \label{sec:feasibility}
-
-We first examined how the number of delays affected our ability to resolve the kinetics
-of the six-state \carh{} model at a fixed occupancy of \(b = 30\%\)
-[Fig.~\ref{fig:occ-delays}(\textit{b})]. With six delays, the analysis failed at every
-resolution, with a median lifetime error of 177\%.
-
-In the global fit, we determine six linear coefficients at each point in the map,
-one for each of the five exponentials and one for the constant term.
-With only six delays, any set of lifetimes for which the sampled
-basis has full rank allows us to interpolate the data exactly. We therefore cannot
-distinguish between these sets of lifetimes. The fitted values stay at the initial
-guesses, the geometric means of adjacent delays.
-
-We thus need more than six delays. At resolutions of 1.0--2.5~\AA, the median lifetime
-error fell below 10\% with eight or more delays. At 3.0~\AA, we needed about 20 delays
-to reach the same level of accuracy.
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figures/variable-tests}
-    % NOTE for TJ: Panels (a) and (b) compare sorted decay lifetimes, so a lifetime
-    % assigned to the wrong step can go undetected. Panels (c) and (d) use the
-    % step-specific errors defined in Appendix B.5. Reconcile these definitions
-    % in the caption and scoring methods before submission.
-    \caption{%
-        Effect of occupancy and number of delays on the accuracy of kinetic fits.
-        (\textit{a}) Pooled lifetime error versus occupancy \(b\) at 28 delays.
-        (\textit{b}) Pooled lifetime error versus the number of delays at \(b = 30\%\).
-        Points show the median of ten replicates, with the interquartile range.
-        Both panels mark the 10\% error threshold.
-        (\textit{c}, \textit{d}) Recovered (solid) and true (dashed) populations for two
-        example fits. In (\textit{c}), the lifetime error is 12\% (2.5~\AA, eight delays,
-        \(b = 30\%\)) and 2\% of molecules are assigned to the wrong state. In (\textit{d}),
-        the lifetime error is 173\% (3.0~\AA, 28 delays, \(b = 5\%\)) and 16\% of molecules
-        are assigned to the wrong state.}
-    \label{fig:occ-delays}
-\end{figure}
 
 In a fixed amount of beamtime, we can collect only a finite number of diffraction
 patterns. Collecting more patterns at one delay reduces the measurement errors and
 improves the \gls{snr} at that delay, but leaves fewer patterns for the others.
 We can therefore concentrate our measurements at a few delays chosen to capture known
 intermediates or distribute them over more delays throughout the reaction.
+
+We first examined how the number of delays affected our ability to resolve the kinetics
+of the six-state \carh{} model at a fixed occupancy of \(b = 30\%\). We varied the number
+of delays from 6 to 40 while holding the measurement precision at each delay fixed
+[Fig.~\ref{fig:occ-delays}(\textit{b})]. With six delays, the median pooled lifetime
+error was 177\% at all five resolutions. Our global fit comprises five exponential decays
+and a constant. With only six delays, we can fit the data exactly for any five distinct
+positive decay rates by adjusting the amplitudes. The residuals therefore give us no
+information about the lifetimes.
+
+To quantify the trade-off between time sampling and precision, we then simulated a
+three-day \carh{} experiment (Table~\ref{tab:beamtime}). Assuming 36,000 indexed patterns
+per hour, we could collect about 2.6 million patterns in three days. We pooled half of
+these into a single dark dataset. Dividing the other half equally among six delays would
+allow 216,000 patterns per delay. In the three schemes we simulated, we divided these
+patterns equally among 10, 20 or 30 delays [Fig.~\ref{fig:riso-fit}(\textit{a})]. This gave
+us 129,600, 64,800 or 43,200 patterns per delay, respectively. The measurement errors
+depended on the number of indexed patterns in each dataset (Appendix~\ref{sec:errors-counting}).
+
+Although the \gls{snr} at each delay decreased as we sampled more delays, our estimates
+of the lifetimes generally improved [Fig.~\ref{fig:riso-fit}(\textit{b})]. At occupancies
+of 20 and 30\%, distributing the available diffraction patterns over 30 delays instead
+of 10 reduced the median lifetime error at every resolution tested. At 2.5~\AA{}, however,
+20 delays gave the smallest median error at both occupancies [Fig.~\ref{fig:decision}].
+At lower occupancies, the benefits of denser sampling were less consistent.
+For a fixed amount of beamtime, we therefore expect an optimum number of time points.
+The number of indexed patterns we need at each time point to recover the lifetimes to
+a given accuracy depends on both resolution and occupancy (Section~\ref{sec:res-errors}).
+Although we cannot infer a general rule from simulations of a single system, we suggest
+that sampling two to three time points per decade on a logarithmic time scale is a
+reasonable starting point.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/variable-tests}
+    % NOTE for Astra: can we remove panel (a) or move it to an appropriate spot in the supplement? I feel it is out of place here.
+    \caption{%
+        Effect of occupancy and number of delays on the accuracy of kinetic fits.
+        (\textit{a}) Pooled lifetime error versus occupancy \(b\) at 28 delays.
+        (\textit{b}) Pooled lifetime error versus the number of delays at \(b = 30\%\)
+        with fixed measurement precision per delay.
+        Points show the median of ten replicates, with the interquartile range.
+        Both panels mark the 10\% error threshold.
+        (\textit{c}, \textit{d}) Recovered (solid) and true (dashed) populations for two
+        example fits. In (\textit{c}), the lifetime error is 12\% (2.5~\AA, eight delays,
+        \(b = 30\%\)) and 2\% of molecules are assigned to the wrong state. In (\textit{d}),
+        the lifetime error is 173\% (3.0~\AA, 28 delays, \(b = 5\%\)) and 16\% of molecules
+        are assigned to the wrong state.
+        In (\textit{a}, \textit{b}) we compared the fitted and true decay lifetimes in
+        order of increasing duration, whereas in (\textit{c}, \textit{d}) we compared
+        the lifetimes of corresponding reaction steps (Appendix~\ref{sec:scoring}).}
+    \label{fig:occ-delays}
+\end{figure}
 
 \begin{figure}[t]
     \centering
@@ -561,9 +601,6 @@ intermediates or distribute them over more delays throughout the reaction.
     \label{fig:riso-fit}
 \end{figure}
 
-To quantify this trade-off, we simulated a three-day \carh{} experiment
-(Table~\ref{tab:beamtime}). The measurement errors depended on the number of indexed
-patterns in each dataset (Appendix~\ref{sec:errors-counting}).
 
 \begin{table}
     \tbl{Parameters for the simulated \gls{trmx} beamtime.}{%
@@ -581,23 +618,14 @@ patterns in each dataset (Appendix~\ref{sec:errors-counting}).
     \label{tab:beamtime}
 \end{table}
 
-At 36,000 indexed patterns per hour, we could collect about 2.6 million patterns in
-three days. We pooled half of these into a single dark dataset and divided the other
-half equally among 10, 20 or 30 delays [Fig.~\ref{fig:riso-fit}(\textit{a})]. This gave
-us approximately 130,000, 65,000 or 43,000 patterns per delay, respectively.
 
-Although the \gls{snr} at each delay decreased as we sampled more delays, our estimates
-of the lifetimes generally improved [Fig.~\ref{fig:riso-fit}(\textit{b})]. In these
-simulations, the benefit of sampling the reaction more densely generally outweighed the
-loss of precision at each delay. How accurately we could recover the lifetimes also
-depended on the occupancy and resolution (Section~\ref{sec:res-errors}).
 
 \subsection{What errors should we expect?}
 \label{sec:res-errors}
 
 We compared the recovered lifetimes and populations with the known values in the
-\carh{} simulations. We measured the pooled error in the lifetimes of the
-individual steps and the fraction of triggered molecules assigned to the wrong state
+\carh{} simulations. We measured the pooled error in the lifetimes
+and the fraction of triggered molecules assigned to the wrong state
 (Appendix~\ref{sec:scoring}).
 
 We first varied the occupancy while holding the number of delays fixed at 28
@@ -649,9 +677,7 @@ uncertain.
     \label{fig:decision}
 \end{figure}
 
-\section{Discussion}
-
-\section{Conclusions}
+\section{Discussion and conclusions}
 
 \ifdefined\AnonymousReview\else
 \section*{ORCID}
