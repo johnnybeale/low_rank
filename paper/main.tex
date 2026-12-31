@@ -69,7 +69,22 @@
 \fi
 
 \begin{abstract}
-    \planned{Abstract to be written.}
+In a time-resolved crystallography experiment, we generally observe a mixture of states,
+even when the population of a particular intermediate is maximal. Low-rank methods have
+been used for decades to separate the contributions of individual states in time-resolved
+spectroscopy. They have, however, seen comparatively little use in crystallography.
+Using simulated transient absorption data, we first illustrate a difficulty common to
+both experiments. Omitting a reverse step increased the relative error in the recovered
+spectrum of an intermediate from 1.7\% to 90\%, with no change in the residuals.
+To examine which kinetic schemes are consistent with the data, we introduce constrained
+kinetic decomposition, a low-rank method which assumes first-order kinetics but leaves
+open which states interconvert. We then applied this method to simulated time-resolved
+diffraction data for the photoreceptor CarH. We could often follow the rise and decay
+of intermediate populations even when individual rate constants were poorly determined.
+Interestingly, for a fixed amount of beamtime, we generally obtained more accurate estimates
+of the lifetimes by distributing the available diffraction patterns over more delays.
+For similar systems with well-separated lifetimes, we suggest that sampling two to three
+time points per decade on a logarithmic time scale is a reasonable starting point.
 \end{abstract}
 
 \begin{keywords}
@@ -342,6 +357,34 @@ how well we could constrain the microscopic rate constants without specifying wh
 interconvert. Finally, we examined how the choice of kinetic scheme influenced the recovery
 of pure-state spectra by target analysis.
 
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/ta-example}
+    \caption{%
+        Global and target analysis of transient absorption data.
+        (\textit{a}) Simulated data for A~\(\rightleftarrows\)~B~\(\to\)~C,
+        with \(k_{\mathrm{AB}} = k_{\mathrm{BA}} = 1~\mathrm{ps}^{-1}\) and
+        \(k_{\mathrm{BC}} = 0.05~\mathrm{ps}^{-1}\). The data include a ground-state band at
+        500~nm and 1\% noise, and are scaled to a maximum \(\lvert\DA\rvert\) of 1.
+        (\textit{b}) First 12 singular values of the difference data, normalised to the largest.
+        (\textit{c}) Decay-associated spectra from the global fit. The lifetimes are
+        0.494 and 40.5~ps, and \(\infty\) denotes the non-decaying component.
+        (\textit{d}) Absolute spectra from the NMF fit with the smallest residual (solid)
+        and the true spectra (dashed). Shading shows the range across 24 random initialisations.
+        (\textit{e}) Evolution-associated difference spectra from a sequential scheme,
+        A~\(\to\)~B~\(\to\)~C (solid), with the true spectra (dashed). The incorrect kinetic
+        scheme gives a 90\% error in the spectrum of B.
+        (\textit{f}) The same data fitted with the true scheme,
+        \(k_{\mathrm{AB}} = k_{\mathrm{BA}}\).
+        The lower panels show the root-mean-square residual over all delays at each
+        wavelength as a percentage of the maximum \(\lvert\DA\rvert\). Dotted lines indicate the
+        noise level. The residuals in (\textit{e}) and (\textit{f}) are identical to numerical
+        precision because both schemes span the same temporal subspace
+        (Section~\ref{sec:methods-ckd}).}
+    \label{fig:ta-example}
+\end{figure}
+
+\filbreak
 To qualitatively highlight this progression, we simulated \gls{ta} data for a partly reversible three-state reaction
 [Fig.~\ref{fig:ta-example}(\textit{a})]. Employing \gls{ta} data rather than a simulated \gls{trmx} experiment is advantageous here for two reasons. First, the signals are one-dimensional and therefore simpler to inspect visually.
 Second, a significant body of work has already been done investigating rate model choice when analysing \gls{ta} data \cite{vanStokkum2004,Muller2010,vanStokkumChrimson2023}.
@@ -350,7 +393,10 @@ The simplest analysis we can perform is to use SVD to estimate the number
 of detectable components (rates and states) and identify the signal and temporal subspaces they span. This requires no further assumptions beyond the fact that a number of observable intermediates exist that are populated with first-order kinetics.
 For our simulated data, the third singular value was approximately 31 times as large as the fourth
 [Fig.~\ref{fig:ta-example}(\textit{b})], suggesting three detectable components.
-Similarly, one can fit a global model to recover the decay lifetimes \(\tau_\ell = -1/\lambda_\ell\)
+In all subsequent fits to the \gls{ta} data we fixed \(n = 3\), the number of states
+in the simulation (A, B and C).
+
+One can fit a global model to recover the decay lifetimes \(\tau_\ell = -1/\lambda_\ell\)
 and corresponding decay-associated spectra (columns of \(D\)). Note that these differ from the
 decomposed state signals \(\mathbf{a}_j\) and microscopic rate constants \(K_{ji}\) (\(i \neq j\)),
 which are typically the objects of interest. Applying a global fit to our simple three-state toy model yielded two lifetimes, 0.494 and 40.5~ps,
@@ -385,37 +431,10 @@ The relative error in the spectrum of B was 90\% for the irreversible scheme and
 1.7\% for the reversible scheme. A good global fit is therefore necessary but insufficient
 to validate the assignment of spectra to states or establish which transitions are present.
 
-\begin{figure}[!htp]
-    \centering
-    \includegraphics[width=\textwidth]{figures/ta-example}
-    \caption{%
-        Global and target analysis of transient absorption data.
-        (\textit{a}) Simulated data for A~\(\rightleftarrows\)~B~\(\to\)~C,
-        with \(k_{\mathrm{AB}} = k_{\mathrm{BA}} = 1~\mathrm{ps}^{-1}\) and
-        \(k_{\mathrm{BC}} = 0.05~\mathrm{ps}^{-1}\). The data include a ground-state band at
-        500~nm and 1\% noise, and are scaled to a maximum \(\lvert\DA\rvert\) of 1.
-        (\textit{b}) First 12 singular values of the difference data, normalised to the largest.
-        (\textit{c}) Decay-associated spectra from the global fit. The lifetimes are
-        0.494 and 40.5~ps, and \(\infty\) denotes the non-decaying component.
-        (\textit{d}) Absolute spectra from the NMF fit with the smallest residual (solid)
-        and the true spectra (dashed). Shading shows the range across 24 random initialisations.
-        (\textit{e}) Evolution-associated difference spectra from a sequential scheme,
-        A~\(\to\)~B~\(\to\)~C (solid), with the true spectra (dashed). The incorrect kinetic
-        scheme gives a 90\% error in the spectrum of B.
-        (\textit{f}) The same data fitted with the true scheme,
-        \(k_{\mathrm{AB}} = k_{\mathrm{BA}}\).
-        The lower panels show the root-mean-square residual over all delays at each
-        wavelength as a percentage of the maximum \(\lvert\DA\rvert\). Dotted lines indicate the
-        noise level. The residuals in (\textit{e}) and (\textit{f}) are identical to numerical
-        precision because both schemes span the same temporal subspace
-        (Section~\ref{sec:methods-ckd}).}
-    \label{fig:ta-example}
-\end{figure}
-
 Because of its general applicability, we used \gls{ckd} (Section~\ref{sec:methods-ckd})
 to study these questions in the context of the \carh{} simulations. In each case, we
-specified the number of states and their initial populations but left open which states
-interconvert.
+specified six states (the dark state and five intermediates) and their initial
+populations but left open which states interconvert.
 
 \subsection{Real or reciprocal space: which inputs work best for low-rank methods?}
 \label{sec:res-inputs}
@@ -479,6 +498,7 @@ for \gls{ckd}, with and without simulated measurement errors:
     \label{fig:inputs}
 \end{figure}
 
+\filbreak
 We repeated this comparison at five resolution limits, from 1.0 to 3.0~\AA{} in steps
 of 0.5~\AA. At each resolution, we simulated one series without measurement errors and
 ten with independently sampled measurement errors. We calculated all six inputs from
@@ -510,57 +530,6 @@ lifetimes at 1.0~\AA{}, whereas \qFoFo{} maps generally gave smaller errors at
 1.5--2.5~\AA{} (Supplementary Table~\ref{tab:input-robustness}).
 We used \qFoFo{} maps for the remaining tests.
 
-% NOTE for TJ and Astra: Revisit after Section 3.3. Check whether the larger lifetime
-% errors at 1.0~\AA{} persist when we control for the error donors and map weights.
-Interestingly, we did not always recover the kinetics more accurately at higher
-resolution. Over a range of occupancies, we obtained larger lifetime errors with
-\(q\)-weighted maps at 1.0~\AA{} than at 1.5~\AA{} [Fig.~\ref{fig:occ-delays}(\textit{a})].
-The choice of weighting scheme appears to contribute to this effect. At 30\% occupancy,
-weighting the amplitude differences by \(1/\sigma\) in place of \(q\) before calculating
-the maps more than halved the median lifetime error at 1.0~\AA{}, but made little
-difference at 1.5~\AA{} (Supplementary Table~\ref{tab:map-weights}).
-
-\subsection{How should we spend the data budget:
-    more time points or higher-quality data at each?}
-\label{sec:feasibility}
-
-In a fixed amount of beamtime, we can collect only a finite number of diffraction
-patterns. Collecting more patterns at one delay reduces the measurement errors and
-improves the \gls{snr} at that delay, but leaves fewer patterns for the others.
-We can therefore concentrate our measurements at a few delays chosen to capture known
-intermediates or distribute them over more delays throughout the reaction.
-
-We first examined how the number of delays affected our ability to resolve the kinetics
-of the six-state \carh{} model at a fixed occupancy of \(b = 30\%\). We varied the number
-of delays from 6 to 40 while holding the measurement precision at each delay fixed
-[Fig.~\ref{fig:occ-delays}(\textit{b})]. With six delays, the median pooled lifetime
-error was 177\% at all five resolutions. Our global fit comprises five exponential decays
-and a constant. With only six delays, we can fit the data exactly for any five distinct
-positive decay rates by adjusting the amplitudes. The residuals therefore give us no
-information about the lifetimes.
-
-To quantify the trade-off between time sampling and precision, we then simulated a
-three-day \carh{} experiment (Table~\ref{tab:beamtime}). Assuming 36,000 indexed patterns
-per hour, we could collect about 2.6 million patterns in three days. We pooled half of
-these into a single dark dataset. Dividing the other half equally among six delays would
-allow 216,000 patterns per delay. In the three schemes we simulated, we divided these
-patterns equally among 10, 20 or 30 delays [Fig.~\ref{fig:riso-fit}(\textit{a})]. This gave
-us 129,600, 64,800 or 43,200 patterns per delay, respectively. The measurement errors
-depended on the number of indexed patterns in each dataset (Appendix~\ref{sec:errors-counting}).
-
-Although the \gls{snr} at each delay decreased as we sampled more delays, our estimates
-of the lifetimes generally improved [Fig.~\ref{fig:riso-fit}(\textit{b})]. At occupancies
-of 20 and 30\%, distributing the available diffraction patterns over 30 delays instead
-of 10 reduced the median lifetime error at every resolution tested. At 2.5~\AA{}, however,
-20 delays gave the smallest median error at both occupancies [Fig.~\ref{fig:decision}].
-At lower occupancies, the benefits of denser sampling were less consistent.
-For a fixed amount of beamtime, we therefore expect an optimum number of time points.
-The number of indexed patterns we need at each time point to recover the lifetimes to
-a given accuracy depends on both resolution and occupancy (Section~\ref{sec:res-errors}).
-Although we cannot infer a general rule from simulations of a single system, we suggest
-that sampling two to three time points per decade on a logarithmic time scale is a
-reasonable starting point.
-
 \begin{figure}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/variable-tests}
@@ -583,7 +552,64 @@ reasonable starting point.
     \label{fig:occ-delays}
 \end{figure}
 
-\begin{figure}[t]
+% NOTE for TJ and Astra: B-factor scaling review deferred. See Resolution audit/resolution-audit.pdf
+% in the project notes. The additive shift gives negative effective B factors at 1.0 and
+% 1.5~\AA{}. Validate the scaling before revisiting the resolution and weighting results,
+% occupancy thresholds and three-day beamtime simulations.
+Interestingly, we did not always recover the kinetics more accurately at higher
+resolution. Over a range of occupancies, we obtained larger lifetime errors with
+\(q\)-weighted maps at 1.0~\AA{} than at 1.5~\AA{} [Fig.~\ref{fig:occ-delays}(\textit{a})].
+The choice of weighting scheme appears to contribute to this effect. At 30\% occupancy,
+weighting the amplitude differences by \(1/\sigma\) in place of \(q\) before calculating
+the maps more than halved the median lifetime error at 1.0~\AA{}, but made little
+difference at 1.5~\AA{} (Supplementary Table~\ref{tab:map-weights}).
+
+\filbreak
+\subsection{How should we spend the data budget:
+    more time points or higher-quality data at each?}
+\label{sec:feasibility}
+
+In a fixed amount of beamtime, we can collect only a finite number of diffraction
+patterns. Collecting more patterns at one delay reduces the measurement errors and
+improves the \gls{snr} at that delay, but leaves fewer patterns for the others.
+We can therefore concentrate our measurements at a few delays chosen to capture known
+intermediates or distribute them over more delays throughout the reaction.
+
+We first examined how the number of delays affected our ability to resolve the kinetics
+of the six-state \carh{} model at a fixed occupancy of \(b = 30\%\). We varied the number
+of delays from 6 to 40 while holding the measurement precision at each delay fixed
+[Fig.~\ref{fig:occ-delays}(\textit{b})]. With six delays, the median pooled lifetime
+error was 177\% at all five resolutions. Our global fit comprises five exponential decays
+and a constant. With only six delays, we can fit the data exactly for any five distinct
+positive decay rates by adjusting the amplitudes. The residuals therefore give us no
+information about the lifetimes.
+
+\begin{table}[htbp]
+    \tbl{Parameters for the simulated \gls{trmx} beamtime.}{%
+        \begin{tabular}{ll}
+            \toprule
+            \textbf{Parameter}   & \textbf{Value} \\
+            \midrule
+            Beamtime             & 72~h (3 days) \\
+            Repetition rate      & 100~Hz \\
+            Indexing fraction    & 10\% \\
+            Indexed patterns     & 36,000 per hour (2.6 million in total) \\
+            Light-to-dark ratio  & 1:1, with light patterns split equally across delays \\
+            \bottomrule
+        \end{tabular}}
+    \label{tab:beamtime}
+\end{table}
+
+To quantify the trade-off between time sampling and precision, we then simulated a
+three-day \carh{} experiment (Table~\ref{tab:beamtime}). Assuming 36,000 indexed patterns
+per hour, we could collect about 2.6 million patterns in three days. We pooled half of
+these into a single dark dataset. Dividing the other half equally among six delays would
+allow 216,000 patterns per delay. In the three schemes we simulated, we divided these
+patterns equally among 10, 20 or 30 delays [Fig.~\ref{fig:riso-fit}(\textit{a})]. This gave
+us 129,600, 64,800 or 43,200 patterns per delay, respectively. The measurement errors
+depended on the number of indexed patterns in each dataset (Appendix~\ref{sec:errors-counting}).
+
+\begin{figure}[b]
     \centering
     \includegraphics[width=\textwidth]{figures/scheme_riso_vs_fit}
     \caption{%
@@ -601,68 +627,18 @@ reasonable starting point.
     \label{fig:riso-fit}
 \end{figure}
 
-
-\begin{table}
-    \tbl{Parameters for the simulated \gls{trmx} beamtime.}{%
-        \begin{tabular}{ll}
-            \toprule
-            \textbf{Parameter}   & \textbf{Value} \\
-            \midrule
-            Beamtime             & 72~h (3 days) \\
-            Repetition rate      & 100~Hz \\
-            Indexing fraction    & 10\% \\
-            Indexed patterns     & 36,000 per hour (2.6 million in total) \\
-            Light-to-dark ratio  & 1:1, with light patterns split equally across delays \\
-            \bottomrule
-        \end{tabular}}
-    \label{tab:beamtime}
-\end{table}
-
-
-
-\subsection{What errors should we expect?}
-\label{sec:res-errors}
-
-We compared the recovered lifetimes and populations with the known values in the
-\carh{} simulations. We measured the pooled error in the lifetimes
-and the fraction of triggered molecules assigned to the wrong state
-(Appendix~\ref{sec:scoring}).
-
-We first varied the occupancy while holding the number of delays fixed at 28
-[Fig.~\ref{fig:occ-delays}(\textit{a})]. At \(b = 5\%\), the median lifetime error
-ranged from 12\% to 220\% across the five resolutions. To bring this error below 10\%,
-we needed an occupancy of at least 10\% at 1.5 and 2.0~\AA, 15\% at 1.0 and 2.5~\AA,
-and 20\% at 3.0~\AA.
-
-We next examined how errors in the fitted lifetimes affected the recovered populations.
-In Fig.~\ref{fig:occ-delays}(\textit{c}) (2.5~\AA, eight delays), the lifetime error is 12\%,
-yet the recovered populations closely follow the true values. We assign only 2\% of
-the molecules to the wrong state. In the example in Fig.~\ref{fig:occ-delays}(\textit{d})
-(3.0~\AA, \(b = 5\%\)), the lifetime error is 173\%. The I3 lifetime is about two orders
-of magnitude too long, I4 nearly disappears and we assign 16\% of the molecules to the
-wrong state.
-
-Figure~\ref{fig:decision} shows how the lifetime errors depend on occupancy and resolution
-when we hold the beamtime fixed.
-At \(b = 5\%\), the median lifetime error exceeds 80\% for every scheme. At \(b = 10\%\), only
-the 1.5~\AA{} data approach the 10\% threshold, with errors of 11--21\%.
-
-With 10 delays, we reach the threshold at 1.5~\AA{} for occupancies of both 20\% and
-30\%, and at 2.0~\AA{} for an occupancy of 30\% [Fig.~\ref{fig:decision}(\textit{a})].
-With 20 or 30 delays, the median error at 2.5~\AA{} and \(b = 30\%\) is about 10\%
-[Fig.~\ref{fig:decision}(\textit{b}, \textit{c})]. At \(b = 20\%\), only the 30-delay scheme
-reaches the threshold at 2.0~\AA. At 3.0~\AA, the best result is 17\%, with 30 delays and
-\(b = 30\%\).
-
-In this simulation, three days of beamtime can therefore support a kinetic analysis at
-2.0~\AA{} with 30 delays and an occupancy of at least 20\%. At 2.5~\AA, the errors
-approach 10\% at 30\% occupancy with 20--30 delays.
-
-We simulated structurally distinct intermediates with widely separated lifetimes.
-We also supplied the true number of states, the initial populations and the dark map
-to the fitting algorithm. These assumptions matter when we apply the results to
-experiments in which the number of intermediates or their initial populations are
-uncertain.
+Although the \gls{snr} at each delay decreased as we sampled more delays, our estimates
+of the lifetimes generally improved [Fig.~\ref{fig:riso-fit}(\textit{b})]. At occupancies
+of 20 and 30\%, distributing the available diffraction patterns over 30 delays instead
+of 10 reduced the median lifetime error at every resolution tested. At 2.5~\AA{}, however,
+20 delays gave the smallest median error at both occupancies [Fig.~\ref{fig:decision}].
+At lower occupancies, the benefits of denser sampling were less consistent.
+For a fixed amount of beamtime, we therefore expect an optimum number of time points.
+The number of indexed patterns we need at each time point to recover the lifetimes to
+a given accuracy depends on both resolution and occupancy (Section~\ref{sec:res-errors}).
+Although we cannot infer a general rule from simulations of a single system, we suggest
+that sampling two to three time points per decade on a logarithmic time scale is a
+reasonable starting point.
 
 \begin{figure}[t]
     \centering
@@ -671,13 +647,88 @@ uncertain.
         Lifetime errors for three-day beamtime schemes.
         (\textit{a}--\textit{c}) Median pooled lifetime errors for 10, 20 and 30 delays,
         respectively, as functions of resolution and occupancy \(b\). Each median is based
-        on ten replicates. The colour scale is logarithmic, and errors of 1000\% or more
-        are marked as failures. The dashed line encloses the conditions with a median
-        lifetime error of 10\% or less.}
+        on ten replicates. The logarithmic colour scale is capped at 1000\%.
+        Larger median errors are labelled \(>1000\%\). The dashed line encloses the
+        conditions with a median lifetime error of 10\% or less.}
     \label{fig:decision}
 \end{figure}
 
-\section{Discussion and conclusions}
+\subsection{What errors should we expect?}
+\label{sec:res-errors}
+
+In our simulated three-day \carh{} experiment, the accuracy with which we recovered
+the lifetimes of the five reaction steps depended strongly on the fraction of
+molecules triggered. At 2.0~\AA{} with 30 delays, we obtained a median pooled lifetime
+error of 8.5\% at 20\% occupancy. Halving the occupancy increased this error to 53\%
+[Fig.~\ref{fig:decision}(\textit{c})]. At 5\% occupancy, the median error exceeded
+80\% for every resolution and sampling scheme we tested (Fig.~\ref{fig:decision}).
+
+The occupancy required to reach a given accuracy also depended on the resolution.
+At 1.5~\AA{} and 20\% occupancy, all three sampling schemes gave median lifetime
+errors below 10\%. At 2.5~\AA{}, we needed 30\% occupancy and 20 or 30 delays to
+bring the error close to 10\%. At 3.0~\AA{}, the smallest median error we obtained
+was 17\%, with 30 delays and 30\% occupancy.
+
+We also examined how accurately we could recover the decay lifetimes irrespective
+of their assignment to individual reaction steps (Appendix~\ref{sec:scoring}).
+In a separate series of simulations with 28 delays and fixed measurement precision
+per delay [Fig.~\ref{fig:occ-delays}(\textit{a})], the lowest occupancies at which
+the median error fell below 10\% were 10\% at 1.5 and 2.0~\AA{}, 15\% at 1.0 and
+2.5~\AA{}, and 20\% at 3.0~\AA{}.
+
+Even when individual rate constants were poorly determined, we could often follow
+the rise and decay of the intermediate populations. For example, in the three-day
+experiment at 2.0~\AA{} with 30 delays and 10\% occupancy, the median pooled lifetime
+error was 53\%. Yet when we averaged over the delays, the median fraction of triggered
+molecules assigned to the wrong state was only 7\% (Appendix~\ref{sec:scoring}).
+
+An average over all delays can, however, obscure errors in the population of a
+particular intermediate. In Fig.~\ref{fig:occ-delays}(\textit{c}), the recovered
+populations closely follow the true values throughout the reaction. The pooled
+lifetime error was 12\% and we assigned only 2\% of the triggered molecules to the
+wrong state. In Fig.~\ref{fig:occ-delays}(\textit{d}), these errors rose to 173\%
+and 16\%, respectively. We overestimated the lifetime of I3 by a factor of eight
+and recovered only half the true peak population of I4.
+
+We simulated structurally distinct intermediates with widely separated lifetimes.
+We also supplied the true number of states, the initial populations and the dark map
+to the fitting algorithm. These assumptions matter when we apply the results to
+experiments in which the number of intermediates or their initial populations are
+uncertain.
+
+\section{Discussion}
+
+While low-rank methods have been widely used to interpret time-resolved spectroscopy experiments for decades, they have not seen prominent application in time-resolved crystallography experiments, despite the underlying kinetic equivalence between the two types of experiment. This might be especially surprising given that several intermediates may be populated at any one time. In the case of bacteriorhodopsin, for example, Ren~\cite{Ren2022} questioned the assumption that only one intermediate contributes to the difference map at each time point. This highlights the need for methods to recover the pure structures of intermediates and their associated kinetics.
+
+Historically, low data rates have limited time-resolved crystallography experiments to only a few time points, of the order of the number of intermediates of interest. As we have shown, this can prevent low-rank methods from recovering the underlying state signals and rates of interest. As a result, in contrast to time-resolved spectroscopy experiments -- where broadly sampling the time domain is common practice -- time-resolved crystallography experiments have focused on only a few time delays of interest, at which the population of a single intermediate is expected to be maximised.
+
+This situation, however, is changing. Our simulations suggest that at 100~Hz sources, we can already acquire enough data in a single beamtime to make it advantageous to sample more finely in the time domain. Moreover, serial crystallography experiments have already used X-ray pulse rates of 1~kHz at the European Synchrotron Radiation Facility \cite{Tolstikova2019} and 1.13~MHz within pulse trains at the European \gls{xfel} \cite{Pandey2020}.
+
+Therefore, we expect that time-resolved crystallography experiments in which the time domain is densely sampled will become standard, and that low-rank methods will be widely employed to analyse the results. To facilitate this, we introduced a new low-rank method, \gls{ckd}, which leverages a generally applicable but powerful set of assumptions about protein kinetics. Crucially, \gls{ckd} does not require practitioners to assert a rate model, which is typically not known \emph{a priori}.
+
+Our simulations suggest the following rules of thumb for practitioners who choose to employ \gls{ckd} or other low-rank methods in the analysis of their time-resolved crystallography experiments.
+
+\begin{itemize}
+    \item Before dividing the available beamtime among delays, it is worth estimating
+        the fraction of molecules that can be triggered in the crystal. At 5\% occupancy,
+        none of the three sampling schemes we tested for \carh{} yielded accurate
+        estimates of the lifetimes (Fig.~\ref{fig:decision}).
+    \item The number of delays must exceed the number of states in our global fit.
+        To sample the rise and decay of intermediates with well-separated lifetimes,
+        we suggest starting with two to three time points per decade, evenly spaced
+        on a logarithmic time scale (Section~\ref{sec:feasibility}).
+    \item Measurement uncertainties should be taken into account in both real and
+        reciprocal space. For \carh{} at 30\% occupancy, we obtained comparable results
+        with \qFoFo{} maps and with amplitude differences weighted by the inverse of
+        their uncertainties (Fig.~\ref{fig:inputs}).
+    \item Before assigning a decay lifetime to a particular reaction step, it is worth
+        establishing whether the data require that step. If \gls{ckd} yields even one
+        physically permissible solution in which the step is absent, independent
+        evidence is needed to establish that it occurs (Section~\ref{sec:res-rate-model}).
+\end{itemize}
+
+Together, these advance a future where time-resolved crystallography experiments will be able to discover intermediates and the timescales on which they are populated, rather than relying on orthogonal experiments to do so.
+
 
 \ifdefined\AnonymousReview\else
 \section*{ORCID}
