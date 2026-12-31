@@ -124,12 +124,13 @@ return to the dark state within the time window. The five step lifetimes were 1~
 which helps separate the kinetic steps.
 
 We used cleaned models that differed from the dark structure only at the cofactors and at
-residues within 8~\AA{} of the cofactor. These were the only residues that moved by more than
-0.75~\AA{} RMS across the four chains (15--17 residues per intermediate). We computed the
+15--17 residues per intermediate (Supplementary Fig.~\ref{fig:si-carh-structures}).
+We selected a residue if it lay within 8~\AA{} of a cofactor in at least one chain of the
+dark structure and its all-atom RMS displacement from the dark state exceeded 0.75~\AA{}
+in at least three of the four chains. For each selected residue, we used the intermediate
+coordinates in all four chains. We computed the
 complex structure factors of each state with Gemmi \cite{Wojdyr2022} and obtained the
 structure factors at each delay as population-weighted sums.
-
-\planned{Figure showing CarH structures with different atomic motions}
 
 \subsection{Measurement errors}
 \label{sec:errors}
