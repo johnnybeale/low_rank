@@ -33,19 +33,8 @@ and 60 random starts. We fixed the excitation fraction at \(b=1\), as in the sim
 \subsection{Constrained kinetic decomposition}
 \label{sec:ckd}
 
-A global fit estimates the decay rates and $D$. The matrix $M$, which relates the
-fitted exponentials to state populations, remains undetermined (Section~\ref{sec:intro}).
-\Gls{ckd} searches for matrices $M$ that satisfy the four conditions in
-Table~\ref{tab:constraints}.
-
-Population conservation imposes $n$ independent equalities. If the initial state is
-known, $\mathbf{p}(0) = \mathbf{p}_0$ adds $n - 1$ independent equalities because the
-initial populations already sum to one. Together these conditions leave $(n - 1)^2$
-free parameters. The inequality constraints further restrict this space: the off-diagonal
-entries of the rate matrix $K = M\Lambda M^{-1}$ must be nonnegative, and each state's
-absolute signal must be at or above its floor. Difference signals may be negative,
-for example, where the dark state absorbs or an atom has moved away. The feasible set
-can contain more than one solution.
+Table~\ref{tab:constraints} summarises the constraints on $M$ derived in
+Section~\ref{sec:methods-ckd}.
 
 \begin{table}[htbp]
     \tbl{%
@@ -71,12 +60,8 @@ can contain more than one solution.
     \label{tab:constraints}
 \end{table}
 
-For difference data, we introduce a scale factor $\alpha$ such that
-\[
-    \mathbf{a}_j + \alpha(\rhoref - \rhofloor) \geq 0.
-\]
-For ideal difference density maps, the smallest value of $\alpha$ satisfying this
-constraint provides a lower bound on the occupancy $b$. In the absence of an
+For ideal difference density maps, the smallest scale factor $\alpha$ satisfying the
+signal constraint provides a lower bound on the occupancy $b$. In the absence of an
 independent occupancy estimate, we treat $\alpha$ as a free parameter. We adopted
 this approach in all our \carh{} simulations.
 
@@ -113,24 +98,10 @@ tolerance imposed on the recovered signals, we repeated the analysis with a lowe
 limit on the estimated uncertainty of 5\% of the root-mean-square value of the
 input data (Supplementary Fig.~\ref{fig:si-errorfree}).
 
-The method reports four quantities.
-
-\begin{itemize}
-    \item \textbf{Point estimate.} Among solutions with $\alpha$ within 5\% of the smallest
-          value found, we choose the solution with the fewest rate constants above 5\% of the
-          slowest fitted decay rate. We break ties using a penalty that favours sparsity.
-    \item \textbf{Spread.} We report the largest distance in signal space between the point
-          estimate and any other feasible solution found, in the same units as the error.
-          This requires a random search of the feasible set. The \carh{} runs omit this
-          search and do not report spread.
-    \item \textbf{Rate ranges.} We report the range of each rate constant across the feasible
-          solutions found.
-    \item \textbf{Lack of fit (LOF).} We divide the residual variance of the kinetic fit by
-          the residual variance of a rank-$n$ SVD. The ratio is close to 1 when a first-order
-          model fits, and we flag values above 1.02. This ratio is undefined when the
-          number of delays equals $n$, as in our six-delay simulations
-          (Section~\ref{sec:feasibility}).
-\end{itemize}
+Among solutions with $\alpha$ within 5\% of the smallest value found, we choose the
+solution with the fewest rate constants above 5\% of the slowest fitted decay rate.
+We break ties using a penalty that favours sparsity. We report the range of each
+rate constant across the feasible solutions found.
 
 \subsection{Test system: \carh{} structures and kinetic model}
 \label{sec:methods-test-system}
@@ -175,6 +146,7 @@ were close to the \gls{pdb} medians at $d$. We required at least 2\% of the depo
 intensities to be negative to exclude datasets with truncated weak reflections. The donors
 are listed in Supplementary Table~\ref{tab:donors}.
 
+\filbreak
 We divided the donor reflections among 20 shells in $u = s^2/s_{\max}^2$, with $s = 1/d$.
 For each donor reflection, we expressed its uncertainty relative to the mean intensity
 in its shell,
@@ -202,7 +174,7 @@ We generated observed intensities by adding Gaussian noise,
 \end{equation}
 and converted them to amplitudes and their uncertainties by French--Wilson scaling
 \cite{French1978}. The simulated dark datasets reproduced the donors' overall
-$\langle I/\sigma\rangle$ to within 3\% for 13 of the 15 donors and within 12\% for all
+$\langle I/\sigma\rangle$ to within 3\% for 13 of the 15 donors and within 12.4\% for all
 15. They reproduced the outer-shell $\langle I/\sigma\rangle$ to within 25\% and also
 reproduced the fraction of negative intensities.
 
@@ -259,8 +231,9 @@ In this case, we took $\tau_j = 1/K_{j+1,j}$ for each step $j$ of the simulated
 kinetic scheme, after matching the recovered state-specific signals to their true
 counterparts. Assigning a lifetime to the wrong step therefore incurs an error.
 If any step had no positive recovered rate constant, we counted the run as failed.
-For the three-day simulations, we assigned failed runs a pooled lifetime error of
-10,000\% and capped larger errors at this value before calculating the median.
+We assigned failed runs a pooled lifetime error of 1,000\% for Fig.~\ref{fig:inputs}
+and 10,000\% for the three-day simulations. We capped larger finite errors at the
+corresponding value before calculating the summary statistics.
 
 \filbreak
 The second metric was the \emph{population error}, defined as the total variation

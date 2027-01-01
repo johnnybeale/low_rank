@@ -188,9 +188,9 @@ Recovering the much more interesting pure-state signals \(A = DM^{-1}\) requires
 (see Appendix~\ref{app:low-rank}).
 
 A sufficiently strong constraint can be provided by assuming a kinetic model, such as the
-parsimonious linear scheme \(A \to B \to \dots \to S_n \) (see Appendix~\ref{app:low-rank}, Fig.~\ref{fig:linear-parallel}), where each step is first-order and
-irreversible. This assumption is sufficiently strong to unambiguously factor \(X\) into
-\(A\), \(M\) and \(E\).
+parsimonious linear scheme \(A \to B \to \dots \to S_n \) (see Appendix~\ref{app:low-rank}), where each step is first-order and
+irreversible. If all modes are observed and the initial populations are known,
+assigning each decay rate to a step then determines the factorisation \(X = AME\).
 The accuracy of that factorisation depends on how well the linear model
 describes the underlying protein dynamics.
 
@@ -202,12 +202,14 @@ the corresponding decay-associated spectra \(D\) \cite{vanStokkum2004}.
 If we further assume that the state signals \(A\) are nonnegative, we can use nonnegative matrix factorisation (NMF) to estimate these signals and the populations at each measured delay. Finally, assuming a rate model allows us to factorise \(X\) into \(A\), \(M\) and \(E\). As we will show, the accuracy of this factorisation depends critically on the choice of model.
 
 Due to their explanatory power, these low-rank methods are standard practice in time-resolved
-spectroscopy \cite{vanStokkum2004,Ruckebusch2012}. They have not, however, been widely adopted in time-resolved crystallography. Notably, modern
-spectroscopy experiments are able to readily collect thousands of time delays, each producing
-a high-quality readout, making it easier to distinguish the low-rank signal from measurement noise. By contrast,
-contemporary \gls{trmx} experiments are data-limited and sample a few delays chosen to capture
-particular intermediates \cite{Branden2021}. Because signal-to-noise improves with more averaged crystals per time point, experimenters are faced with a fundamental trade-off: concentrating data in a few time delays produces higher-quality datasets at the cost of coverage in the time domain.
-Therefore, most experimenters aim to collect high-redundancy time points consisting of tens to hundreds of thousands of crystals, limiting current studies to order ten time delays per experiment.
+spectroscopy \cite{vanStokkum2004,Ruckebusch2012}. They have not, however, been widely adopted in time-resolved crystallography.
+In a \gls{ta} experiment on neorhodopsin, for example, van Stokkum et al.~\cite{vanStokkum2025}
+recorded spectra at 1,000 delays. By contrast, \gls{trmx} experiments often sample only a few
+delays chosen to capture particular intermediates \cite{Branden2021}. In their study of
+photoactive yellow protein, Pandey et al.~\cite{Pandey2020} indexed tens of thousands of
+diffraction patterns at each of three picosecond delays (10, 30 and 80~ps).
+For a fixed amount of beamtime, collecting more diffraction patterns per delay improves
+the \gls{snr} but limits the number of delays we can sample.
 
 This situation, however, is poised to change. First, \gls{trmx} experiments are becoming
 increasingly efficient, which means that in ideal cases it is possible to collect more time points
@@ -502,7 +504,9 @@ for \gls{ckd}, with and without simulated measurement errors:
         over delays. (\textit{a}, \textit{c}) Unweighted inputs: \FoFo{} maps, \(\Delta F\)
         and \(\Delta I\). (\textit{b}, \textit{d}) Weighted inputs: \qFoFo{} maps,
         \(\Delta F/\sigma\) and \(\Delta I/\sigma\). Points show the median across replicates,
-        with the interquartile range. Dotted lines mark 10\% error.}
+        with the interquartile range. In (\textit{a}), seven fits to \(\Delta I\) failed
+        and one gave a lifetime error above 1,000\%. We assigned all eight an error of
+        1,000\% before calculating the medians and quartiles. Dotted lines mark 10\% error.}
     \label{fig:inputs}
 \end{figure}
 
@@ -522,9 +526,9 @@ the same simulated data in each case.
 
 We compared the six inputs in terms of the pooled lifetime error
 [Fig.~\ref{fig:inputs}(\textit{a}, \textit{b})] and the fraction of molecules assigned to
-the wrong state [Fig.~\ref{fig:inputs}(\textit{c}, \textit{d})]. The populations, lifetimes
-and mechanisms for each input at each resolution are shown in Supplementary
-Figures~\ref{fig:si-fofo}--\ref{fig:si-di-sigma}. At all five resolutions, unweighted
+the wrong state [Fig.~\ref{fig:inputs}(\textit{c}, \textit{d})]. Supplementary
+Fig.~\ref{fig:si-steps} shows the recovered populations, lifetimes and transitions
+for selected examples. At all five resolutions, unweighted
 \FoFo{} maps gave lower median lifetime and population errors than either
 reciprocal-space input
 [Fig.~\ref{fig:inputs}(\textit{a}, \textit{c})]. One possible explanation is that the Fourier
@@ -866,6 +870,7 @@ under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
     \setlength{\tabcolsep}{3pt}
     \tbl{Median pooled error (\%) in the fitted decay lifetimes for \carh{} at 28 delays.
         We analysed the same ten replicates with both inputs at each resolution \(d\).
+        We compared lifetimes in order of increasing duration (Appendix~\ref{sec:scoring}).
         We either reduced the occupancy \(b\) at the original measurement uncertainties
         or multiplied all intensity uncertainties by \(\nu\) at \(b = 30\%\).}{%
         \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrrrrr@{}}
@@ -893,20 +898,15 @@ under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
     \label{tab:input-robustness}
 \end{table}
 
-For this comparison we ordered the five fitted decay lifetimes from shortest to
-longest and compared them with the true decay lifetimes in the same order using
-Eq.~\eqref{eq:lifetime-error}. This measures how accurately we recovered the decay
-lifetimes irrespective of their assignment to individual steps. In
-Fig.~\ref{fig:inputs} and Table~\ref{tab:map-weights} we scored the individual steps
-as described in Appendix~\ref{sec:scoring}.
-
 \subsection*{Weighting of difference maps at high resolution}
 
 % paper/planning/anomaly_1A/results.csv, err_q and err_invsigma, seeds 0--9.
 \begin{table}[h]
     \tbl{Pooled lifetime error (\%) for \FoFo{} maps calculated from the same amplitude
         differences with two weighting schemes at \(b = 30\%\) and 28 delays.
-        Values are medians (interquartile ranges) across ten replicates.}{%
+        As in Fig.~\ref{fig:inputs}, we scored individual reaction steps
+        (Appendix~\ref{sec:scoring}). Values are medians (interquartile ranges)
+        across ten replicates.}{%
         \begin{tabular*}{0.84\textwidth}{@{\extracolsep{\fill}}lcc@{}}
             \toprule
             Resolution (\AA) & \(q\) weighting & \(1/\sigma\) weighting \\
@@ -930,33 +930,37 @@ For the second set of maps we scaled the \(1/\sigma\) weights so that their maxi
 was one.
 
 \clearpage
-\newcommand{\inputcomparison}[3]{%
-    \begin{figure}[p]
-        \centering
-        \includegraphics[page=#1,width=\textwidth]{figures/sup-inputs.pdf}
-        \caption{%
-            \carh{} kinetics recovered from #2 at \(b = 30\%\) and 28 delays.
-            Each row shows ten replicates at one resolution.
-            (\textit{a}) Recovered populations of the triggered molecules (coloured lines)
-            and true populations (dashed lines).
-            (\textit{b}) Relative error in the lifetime of each step, numbered in reaction
-            order from the dark state to I5. The shaded band marks \(\pm 10\%\).
-            Triangles mark errors beyond \(\pm 50\%\) and crosses indicate steps with
-            no positive rate constant.
-            (\textit{c}) Number of replicates in which each transition was recovered,
-            from the state on the left to the state above the column. We counted rate
-            constants greater than 5\% of the slowest fitted decay rate
-            (Appendix~\ref{sec:ckd}). Blank cells denote zero.}
-        \label{fig:si-#3}
-    \end{figure}
-    \clearpage
-}
-\inputcomparison{1}{\FoFo{} maps}{fofo}
-\inputcomparison{2}{amplitude differences \(\Delta F\)}{df}
-\inputcomparison{3}{intensity differences \(\Delta I\)}{di}
-\inputcomparison{4}{\qFoFo{} maps}{qfofo}
-\inputcomparison{5}{weighted amplitude differences \(\Delta F/\sigma\)}{df-sigma}
-\inputcomparison{6}{weighted intensity differences \(\Delta I/\sigma\)}{di-sigma}
+\subsection*{Recovery of individual reaction steps}
+We tested six inputs at five resolutions with 30\% occupancy and 28 delays.
+In 27 of these 30 combinations, all ten replicates recovered exactly the five
+transitions of the simulated \carh{} scheme. The three exceptions
+all involved unweighted intensity differences. At 1.0, 2.5 and 3.0~\AA{}, the scheme was
+recovered in 7/10, 8/10 and 7/10 replicates, respectively (Fig.~\ref{fig:si-steps}).
+\par
+
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=\textwidth]{figures/sup-selected.pdf}
+    \caption{%
+        Recovery of the simulated kinetic scheme from intensity differences
+        (\(\Delta I\)) at 1.0, 2.5 and 3.0~\AA{} and, for comparison, from
+        \(q\)-weighted difference maps at 3.0~\AA{}. Each row shows ten replicates.
+        (\textit{a}) Recovered populations (coloured lines) and true populations
+        (dashed lines).
+        (\textit{b}) Relative error in the lifetime of each step, numbered in reaction
+        order from the dark state to I5. The shaded band marks \(\pm10\%\). Triangles
+        mark errors beyond \(\pm50\%\) and crosses denote steps with no positive rate constant.
+        (\textit{c}) Number of replicates in which each transition was recovered,
+        from the state on the left to the state above the column. We counted rate
+        constants greater than 5\% of the slowest fitted decay rate (Appendix~\ref{sec:ckd}).
+        Blank cells denote zero. In one fit to \(\Delta I\) at 3.0~\AA{}, the last two
+        rates in the simulated chain were positive but below this threshold.
+        The complete plots for all 30 combinations are available in the repository
+        (\path{paper/figures/sup-inputs.pdf}), with one page per input in the order
+        listed in Section~\ref{sec:res-inputs}.}
+    \label{fig:si-steps}
+\end{figure}
+\clearpage
 
 \begin{figure}[p]
     \centering
@@ -978,7 +982,6 @@ was one.
 \appendix
 \input{appendix-low-rank}
 
-\clearpage
 \input{appendix-methods}
 
 \end{document}

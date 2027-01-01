@@ -1,4 +1,4 @@
-"""render the cleaned TtCarH models and assemble supplementary figure S8.
+"""render the cleaned TtCarH models and assemble supplementary figure S3.
 
 Run from the repository root, with Gemmi, NumPy, Matplotlib and UCSF ChimeraX.
 For example, using ChimeraX 1.10.1 on macOS:

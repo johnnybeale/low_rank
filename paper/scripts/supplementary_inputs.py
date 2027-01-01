@@ -1,7 +1,8 @@
-"""plot the ten noisy fits for each input and resolution in section 3.2."""
+"""plot figure S2 and the full set of kinetic fits from section 3.2."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TypeAlias
 
@@ -16,11 +17,16 @@ if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
 FloatArray: TypeAlias = NDArray[np.float64]
+Condition: TypeAlias = tuple[str, float]
 PAPER: Final = Path(__file__).resolve().parents[1]
 RUNS: Final = PAPER.parent / "ra_si_runs" / "results"
-# This is the page order used by \inputcomparison in main.tex.
+# The repository PDF follows the order of inputs in Section 3.2.
 INPUTS: Final = ("fofo", "dF", "dI", "qfofo", "dF_sigma", "dI_sigma")
 RESOLUTIONS: Final = (1.0, 1.5, 2.0, 2.5, 3.0)
+# All conditions with variable transition sets, plus a matched map comparison.
+SELECTED: Final = (("dI", 1.0), ("dI", 2.5), ("dI", 3.0), ("qfofo", 3.0))
+INPUT_LABELS: Final = {"dI": r"$\Delta I$", "qfofo": r"$qF_{\mathrm{o}}$–$F_{\mathrm{o}}$"}
+TITLES: Final = ("(a)  Population", "(b)  Lifetime error (%)", "(c)  Transitions")
 STATES: Final = ("D", "I1", "I2", "I3", "I4", "I5")
 COLOURS: Final = ("#677079", "#236bcc", "#d45b29", "#00816b", "#b47b00", "#bf397c")
 REPLICATES: Final = 10
@@ -31,6 +37,37 @@ ERROR_LIMIT: Final = 50  # Per cent
 DISPLAY_MARGIN: Final = 5  # Leave space for off-scale markers.
 INK: Final = "#172e42"
 RULE: Final = "#bbc7cf"
+
+
+@dataclass(frozen=True, kw_only=True)
+class _Layout:
+    height: float
+    left: float
+    top: float
+    bottom: float
+    wspace: float
+    hspace: float
+    title_y: float
+
+
+FULL_PAGE: Final = _Layout(
+    height=6.45,
+    left=0.115,
+    top=0.89,
+    bottom=0.07,
+    wspace=0.30,
+    hspace=0.28,
+    title_y=0.927,
+)
+SELECTED_PAGE: Final = _Layout(
+    height=5.80,
+    left=0.15,
+    top=0.865,
+    bottom=0.087,
+    wspace=0.32,
+    hspace=0.31,
+    title_y=0.91,
+)
 
 
 def _read_runs(input_name: str, resolution: float) -> dict[str, FloatArray]:
@@ -52,7 +89,13 @@ def _read_runs(input_name: str, resolution: float) -> dict[str, FloatArray]:
     return data
 
 
-def _populations(ax: Axes, data: dict[str, FloatArray], resolution: float) -> None:
+def _populations(
+    ax: Axes,
+    data: dict[str, FloatArray],
+    resolution: float,
+    *,
+    input_label: str = "",
+) -> None:
     time = data["t"][0]
     for state, colour in enumerate(COLOURS):
         ax.plot(time, data["P"][:, state].T, color=colour, linewidth=0.6, alpha=0.55)
@@ -61,15 +104,15 @@ def _populations(ax: Axes, data: dict[str, FloatArray], resolution: float) -> No
     ax.set(xticks=[1e-10, 1e-7, 1e-4, 1e-1], xlim=(time[0], time[-1]), ylim=(-0.03, 1.03))
     ax.set_yticks([0, 0.5, 1], labels=["0", "0.5", "1"])
     ax.text(
-        -0.28,
+        -0.31 if input_label else -0.28,
         0.5,
-        f"{resolution:.1f} Å",
+        f"{input_label}\n{resolution:.1f} Å" if input_label else f"{resolution:.1f} Å",
         transform=ax.transAxes,
         va="center",
         ha="center",
-        rotation=90,
+        rotation=0 if input_label else 90,
         weight="bold",
-        fontsize=8,
+        fontsize=7.5 if input_label else 8,
     )
 
 
@@ -112,11 +155,15 @@ def _lifetime_errors(ax: Axes, data: dict[str, FloatArray]) -> None:
     )
 
 
+def _recovered_transitions(data: dict[str, FloatArray]) -> NDArray[np.bool_]:
+    thresholds = RATE_CUTOFF / data["tau"].max(axis=1)
+    off_diagonal = ~np.eye(len(STATES), dtype=bool)
+    return (data["K"] > thresholds[:, None, None]) & off_diagonal
+
+
 def _transitions(ax: Axes, data: dict[str, FloatArray]) -> None:
     # K[j, i] is the rate from i to j. Put the source state on the vertical axis.
-    thresholds = RATE_CUTOFF / data["tau"].max(axis=1)
-    counts = (data["K"] > thresholds[:, None, None]).sum(axis=0).T
-    np.fill_diagonal(counts, 0)
+    counts = _recovered_transitions(data).sum(axis=0).T
     ax.imshow(counts, cmap="Blues", vmin=0, vmax=REPLICATES, interpolation="none")
     for row, column in zip(*np.nonzero(counts), strict=True):
         count = counts[row, column]
@@ -136,33 +183,43 @@ def _transitions(ax: Axes, data: dict[str, FloatArray]) -> None:
     ax.spines[:].set_visible(False)
 
 
-def _input_page(input_name: str) -> Figure:
-    figure = Figure(figsize=(5.64, 6.45))
+def _input_page(conditions: tuple[Condition, ...]) -> Figure:
+    mixed_inputs = len({name for name, _ in conditions}) > 1
+    layout = SELECTED_PAGE if mixed_inputs else FULL_PAGE
+    figure = Figure(figsize=(5.64, layout.height))
     grid = figure.add_gridspec(
-        len(RESOLUTIONS),
-        3,
+        len(conditions),
+        len(TITLES),
         width_ratios=(1.85, 1.3, 0.91),
-        left=0.115,
+        left=layout.left,
         right=0.99,
-        top=0.89,
-        bottom=0.07,
-        wspace=0.30,
-        hspace=0.28,
+        top=layout.top,
+        bottom=layout.bottom,
+        wspace=layout.wspace,
+        hspace=layout.hspace,
     )
-    for row, resolution in enumerate(RESOLUTIONS):
+    for row, (input_name, resolution) in enumerate(conditions):
         data = _read_runs(input_name, resolution)
-        population, error, counts = (figure.add_subplot(grid[row, col]) for col in range(3))
-        _populations(population, data, resolution)
+        population, error, counts = (
+            figure.add_subplot(grid[row, col]) for col in range(len(TITLES))
+        )
+        label = INPUT_LABELS[input_name] if mixed_inputs else ""
+        _populations(population, data, resolution, input_label=label)
         _lifetime_errors(error, data)
         _transitions(counts, data)
+        last_row = row == len(conditions) - 1
         for ax in (population, error):
             ax.spines[["right", "top"]].set_visible(False)
-            ax.tick_params(length=2, width=0.5, pad=2, labelbottom=row == len(RESOLUTIONS) - 1)
+            ax.tick_params(length=2, width=0.5, pad=2, labelbottom=last_row)
         if row == 0:
-            titles = ("(a)  Population", "(b)  Lifetime error (%)", "(c)  Transitions")
-            for ax, title in zip((population, error, counts), titles, strict=True):
-                figure.text(ax.get_position().x0, 0.927, title, weight="bold", fontsize=7.8)
-        if row == len(RESOLUTIONS) - 1:
+            for ax, title in zip((population, error, counts), TITLES, strict=True):
+                figure.text(
+                    ax.get_position().x0, layout.title_y, title, weight="bold", fontsize=7.8
+                )
+        if row and input_name != conditions[row - 1][0]:
+            divider_y = population.get_position().y1 + 0.025
+            figure.add_artist(Line2D([0.015, 0.99], [divider_y, divider_y], color=RULE, lw=0.6))
+        if last_row:
             population.set_xlabel("Delay (s)")
             error.set_xlabel("Reaction step")
     handles = [Line2D([], [], color=c, linewidth=1.8) for c in COLOURS]
@@ -179,21 +236,26 @@ def _input_page(input_name: str) -> Figure:
     return figure
 
 
-def _write_figures(destination: Path) -> None:
-    style = {
-        "font.size": 7.2,
-        "axes.linewidth": 0.55,
-        "axes.edgecolor": RULE,
-        "text.color": INK,
-        "axes.labelcolor": INK,
-        "xtick.color": INK,
-        "ytick.color": INK,
-        "pdf.fonttype": 42,
-    }
-    with mpl.rc_context(style), PdfPages(destination, metadata={"CreationDate": None}) as pdf:
-        for name in INPUTS:
-            pdf.savefig(_input_page(name))
+def _write_figures(directory: Path) -> None:
+    with mpl.rc_context(
+        {
+            "font.size": 7.2,
+            "axes.linewidth": 0.55,
+            "axes.edgecolor": RULE,
+            "text.color": INK,
+            "axes.labelcolor": INK,
+            "xtick.color": INK,
+            "ytick.color": INK,
+            "pdf.fonttype": 42,
+        }
+    ):
+        _input_page(SELECTED).savefig(
+            directory / "sup-selected.pdf", metadata={"CreationDate": None}
+        )
+        with PdfPages(directory / "sup-inputs.pdf", metadata={"CreationDate": None}) as pdf:
+            for name in INPUTS:
+                pdf.savefig(_input_page(tuple((name, d) for d in RESOLUTIONS)))
 
 
 if __name__ == "__main__":
-    _write_figures(PAPER / "figures" / "sup-inputs.pdf")
+    _write_figures(PAPER / "figures")
