@@ -20,8 +20,10 @@ the checks against measured diffraction data and the limitations. From the
 repository root, `python -m pdb_modelling.validate_wilson` repeats the checks
 without simulating kinetics.
 
-The archived kinetics and figures predate this change. The input and grid
-drivers place new runs in separate `uniform/` and `proportional/` subdirectories.
+The [paired kinetic comparison](wilson_kinetics/README.md) covers all five
+resolution limits for both models. The original results and manuscript figures
+are unchanged. The input and grid drivers place new runs in separate
+`uniform/` and `proportional/` subdirectories.
 Set `CARH_B_MODEL=proportional` for the control.
 
 ## Pipeline
