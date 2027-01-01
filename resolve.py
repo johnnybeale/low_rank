@@ -33,6 +33,7 @@ from scipy.linalg import null_space
 from scipy.optimize import least_squares, nnls, minimize_scalar
 
 import lowrank as lr
+from ckd_signal import ROOT_RTOL, SignalConstraint, SignalConstraintError
 
 FEAS_TOL = 0.05   # infeasibility below this = feasible (true models score ~0.002, wrong ones >10)
 EDGE_REL = 0.05   # a rate constant counts as an edge if > EDGE_REL x slowest fitted rate
@@ -62,11 +63,27 @@ class KineticSpace:
     """The (n-1)^2 (p0 known) or n(n-1) (p0 unknown) dimensional space of M."""
 
     def __init__(self, X, t, n, p0=None, g=None, sigma=None, n_starts=12, seed=0, alpha_max=np.inf,
-                 max_rows=None):
+                 max_rows=None, *, signal_budget: float | None = None):
         self.X, self.t, self.n = X, t, n
         self.p0 = None if p0 is None else np.asarray(p0, float)
-        self.g = g
         self.alpha_max = alpha_max
+        self.alpha_fixed: float | None = None
+        self.signal: SignalConstraint | None = None
+        if signal_budget is not None:
+            # Map grids arrive in float32. Use the same precision for profiling
+            # and testing the boundary, including the product alpha * g.
+            if g is not None:
+                g = np.asarray(g, dtype=np.float64)
+            if g is not None and (
+                np.shape(g) != (len(X),) or not np.all(np.isfinite(g)) or np.any(g < 0)
+            ):
+                msg = "the reference above the floor must be finite and non-negative on every row"
+                raise SignalConstraintError(msg)
+            if sigma is None and X.size <= n * (len(X) + 1):
+                msg = f"no residual degrees of freedom for {len(t)} delays and {n} states"
+                msg += ", supply sigma"
+                raise SignalConstraintError(msg)
+        self.g = g
         gf = lr.global_fit(X, t, n - 1, n_starts=n_starts, seed=seed)
         self.rates, self.DAS, self.B = gf["rates"], gf["DAS"], gf["B"]
         self.Lam = np.diag(np.r_[-self.rates, 0.0])
@@ -79,9 +96,12 @@ class KineticSpace:
         # model; > 1 for dispersive kinetics, missing states, etc.
         m, T = X.shape
         sv = np.linalg.svd(X, compute_uv=False)
-        var_svd = np.sum(sv[n:] ** 2) / ((m - n) * (T - n))
-        var_kin = np.linalg.norm(X - fit) ** 2 / (X.size - (m * n + n - 1))
-        self.lof = float(var_kin / var_svd)
+        if m > n and T > n and np.any(sv[n:]):
+            var_svd = np.sum(sv[n:] ** 2) / ((m - n) * (T - n))
+            var_kin = np.linalg.norm(X - fit) ** 2 / (X.size - (m * n + n - 1))
+            self.lof = float(var_kin / var_svd)
+        else:
+            self.lof = np.nan
         # linear constraints on vec(M) (row-major)
         rows, rhs = [], []
         for j in range(n):  # 1^T M e_j
@@ -110,6 +130,10 @@ class KineticSpace:
             self.rows = np.arange(m)
         self.DAS_c = self.DAS[self.rows]
         self.g_c = None if g is None else g[self.rows]
+        if signal_budget is not None:
+            self.signal = SignalConstraint.from_fit(
+                X[self.rows] - fit[self.rows], self.B, pooled=self.sigma, budget=signal_budget
+            )
 
     # ---- parametrisation --------------------------------------------------
     def M(self, theta):
@@ -132,7 +156,7 @@ class KineticSpace:
         M = self.M(theta)
         Minv = np.linalg.inv(M)
         A = self.DAS_c @ Minv
-        return dict(M=M, A=A, K=M @ self.Lam @ Minv, P=M @ self.B,
+        return dict(M=M, Minv=Minv, A=A, K=M @ self.Lam @ Minv, P=M @ self.B,
                     A_abs=A + alpha * self.g_c[:, None] if self.g_c is not None else A)
 
     def sigma_A(self, P):
@@ -145,32 +169,49 @@ class KineticSpace:
         (spectra) or relative to the fastest rate (rate constants)."""
         try:
             s = self.unpack_c(theta, alpha)
-            sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
+            if self.signal is None:
+                sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
+                vA = np.clip(-s["A_abs"] / sA[None, :] - 2.0, 0, None)
+                vA = vA.ravel() / np.sqrt(vA.size)
+            else:
+                vA = self.signal.excess(s["A_abs"], s["Minv"])
         except np.linalg.LinAlgError:
-            return np.full(len(self.rows) * self.n + self.n * self.n + 2, 1e3)
-        vA = np.clip(-s["A_abs"] / sA[None, :] - 2.0, 0, None)  # allow 2 sigma of noise
+            count = self.n if self.signal is not None else len(self.rows) * self.n
+            return np.full(count + self.n * self.n + 2, 1e3)
         Koff = s["K"] - np.diag(np.diag(s["K"]))
         vK = np.clip(-Koff / self.kscale - 0.01, 0, None) * 10
         np.fill_diagonal(vK, 0)
         cond = max(np.linalg.cond(s["M"]) / 1e6 - 1, 0)
-        va = max(alpha / self.alpha_max - 1, 0) * 10 if np.isfinite(self.alpha_max) else 0.0
-        return np.r_[vA.ravel() / np.sqrt(vA.size), vK.ravel(), cond, va]
+        va = 0.0
+        if alpha > self.alpha_max:
+            va = (alpha / self.alpha_max - 1) * 10 if self.alpha_max > 0 else np.inf
+        return np.r_[vA, vK.ravel(), cond, va]
 
     def infeasibility(self, theta, alpha=0.0):
-        return float(np.sum(self.violations(theta, alpha) ** 2))
+        violations = self.violations(theta, alpha)
+        score = float(np.sum(violations ** 2))
+        # A signal overshoot cannot spend the separate kinetic/conditioning tolerance.
+        if self.signal is not None and np.any(
+            violations[:self.n] > ROOT_RTOL * np.sqrt(self.signal.budget)
+        ):
+            return FEAS_TOL + score
+        return score
 
     def min_alpha(self, theta):
         """Difference data: smallest alpha >= 0 that makes A + alpha g feasible
         (or the fixed value, when alpha is given from outside, e.g. Xtrapol8)."""
         if self.g is None:
             return 0.0
-        if getattr(self, "alpha_fixed", None) is not None:
+        if self.alpha_fixed is not None:
             return float(self.alpha_fixed)
         s = self.unpack_c(theta)
+        if self.signal is not None:
+            return self.signal.minimum_scale(s["A"], self.g_c, s["Minv"])
         sA = np.maximum(self.sigma_A(s["P"]), 1e-12)
         A, g = s["A"], self.g_c
         # need A[:, i] + alpha g >= -2 sA_i wherever g > 0
-        need = np.where(g[:, None] > 1e-3 * g.max(), (-A - 2 * sA[None, :]) / g[:, None], -np.inf)
+        need = np.divide(-A - 2 * sA[None, :], g[:, None], out=np.full_like(A, -np.inf),
+                         where=g[:, None] > 1e-3 * g.max())
         return float(max(0.0, need.max()))
 
 
@@ -226,7 +267,14 @@ def explore(ks: KineticSpace, n_random=60, seed=0, seeds=()):
 
     def run(th0, objective):
         def f(th):
-            a = ks.min_alpha(th)
+            # The loss decreases with scale. During a free-scale search test
+            # the nominal upper limit, then profile and penalise the actual
+            # minimum at the endpoint just as for the discrete candidates.
+            if (ks.signal is not None and ks.g is not None and np.isfinite(ks.alpha_max)
+                    and ks.alpha_fixed is None):
+                a = ks.alpha_max
+            else:
+                a = ks.min_alpha(th)
             return np.r_[ks.violations(th, a) * 30.0, objective(th) * 0.05]
         try:
             r = least_squares(f, th0, max_nfev=400)
@@ -265,14 +313,14 @@ def _align(ref_A, A, P, K):
 
 
 def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
-            alpha_slack=1.25, g_floor=0.0, max_rows=None, alpha_fixed=None):
+            alpha_slack=1.25, g_floor=0.0, max_rows=None, alpha_fixed=None, *,
+            signal_budget: float | None = None):
     """Full pipeline.  Returns point estimate, feasible band and candidate table.
 
     g: ground-state spectrum for difference data (dX = (A - alpha g) P).  alpha is
     only bounded below by the data, and a large enough alpha makes almost any
-    model feasible, so solutions are restricted to alpha <= alpha_slack x the
-    smallest feasible alpha -- i.e. the excitation fraction is assumed known to
-    within that factor.  Use alpha_slack=np.inf to drop the assumption.
+    model feasible. We penalise scales exceeding alpha_slack times the smallest
+    feasible scale. Use alpha_slack=np.inf to drop this penalty.
 
     alpha_fixed: use this alpha instead of the minimal one (alpha_slack is then
     ignored).  For Fo-Fo maps alpha is the occupancy of the triggered state, so
@@ -280,24 +328,35 @@ def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
 
     g_floor: lower bound for the absolute signal instead of 0 (e.g. the most
     negative value a Fourier-truncated density map can legitimately take); the
-    constraint becomes A + alpha g >= alpha g_floor."""
+    constraint becomes A + alpha g >= alpha g_floor.
+
+    signal_budget: maximum mean squared standardised deficit per state. Use
+    0.5 for the consolidated criterion. None reproduces the original paper fits.
+    The row scale is the larger of the global sigma and the local residual
+    standard deviation. A saturated fit requires an external positive sigma.
+
+    If no feasible solution is found, the return value has feasible=False and
+    contains the least-infeasible candidate for diagnostic use only."""
+    if signal_budget is not None and g is not None:
+        if alpha_fixed is not None and (not np.isfinite(alpha_fixed) or alpha_fixed < 0):
+            msg = f"alpha_fixed must be finite and non-negative, got {alpha_fixed}"
+            raise SignalConstraintError(msg)
+        if alpha_fixed is None and not alpha_slack >= 1:
+            msg = f"alpha_slack must be at least one, got {alpha_slack}"
+            raise SignalConstraintError(msg)
     if g is not None and g_floor:
         g = g - g_floor
     if n is None:
         n = lr.estimate_rank(X, sigma)
     if p0 is None:
         p0 = np.eye(n)[0]  # photo-triggered default: only state 1 at t = 0
-    ks = KineticSpace(X, t, n, p0=p0, g=g, sigma=sigma, seed=seed, max_rows=max_rows)
-    cands = screen_candidates(ks)
+    ks = KineticSpace(X, t, n, p0=p0, g=g, sigma=sigma, seed=seed, max_rows=max_rows,
+                      signal_budget=signal_budget)
     if g is not None and alpha_fixed is not None:
-        # alpha given (e.g. 1/extrapolation factor from Xtrapol8's occupancy estimate)
         ks.alpha_fixed = float(alpha_fixed)
-        ks.alpha_max = float(alpha_fixed) * (1 + 1e-6)
-        for c in cands:
-            c["alpha"] = float(alpha_fixed)
-            c["infeas"] = ks.infeasibility(c["theta"], c["alpha"])
-        cands.sort(key=lambda c: c["infeas"])
-    elif g is not None:
+        ks.alpha_max = ks.alpha_fixed
+    cands = screen_candidates(ks)
+    if g is not None and alpha_fixed is None:
         ok = [c for c in cands if c["infeas"] < FEAS_TOL]
         a_min = min((c["alpha"] for c in ok), default=min(c["alpha"] for c in cands))
         ks.alpha_max = max(a_min, 1e-9) * alpha_slack
@@ -342,6 +401,7 @@ def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
         spread=float(spread), ambiguous=bool(spread > SPREAD_TOL),
         candidates=[dict(name=c["name"], infeas=c["infeas"], alpha=c["alpha"]) for c in cands],
         n_feasible_candidates=len(feasible_cands),
+        feasible=best["kind"] != "least-infeasible",
         band_A=(As.min(0), As.max(0)), band_K=(Ks.min(0), Ks.max(0)),
         n_solutions=len(unpacked), solutions=unpacked, space=ks,
     )

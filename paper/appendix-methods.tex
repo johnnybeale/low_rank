@@ -65,10 +65,10 @@ signal constraint provides a lower bound on the occupancy $b$. In the absence of
 independent occupancy estimate, we treat $\alpha$ as a free parameter. We adopted
 this approach in all our \carh{} simulations.
 
-The floor $\rhofloor$ is zero for spectra and amplitudes. For maps, it is 1.2 times
+The floor $\rhofloor$ is zero for spectra, amplitudes and intensities. For maps, it is 1.2 times
 the most negative reference density within the mask. By default, we use the smallest
-scale factor among the feasible candidates as $\alpha_{\min}$ and restrict the search
-to $\alpha \leq 1.25\,\alpha_{\min}$. When an external occupancy estimate is available,
+scale factor among the feasible candidates as $\alpha_{\min}$ and penalise values
+of $\alpha$ above $1.25\,\alpha_{\min}$. When an external occupancy estimate is available,
 we can fix $\alpha$ to that value.
 
 We estimate the decay rates and $D$ by variable projection from multiple starting points
@@ -79,8 +79,11 @@ chains as starting points for nonlinear least squares, allowing additional trans
 during optimisation. If none is feasible, we start from the chain with the smallest
 constraint penalty. For the \gls{ta} example, we also used 60 random starting points.
 
-We penalise signals that fall more than two standard deviations below the floor and
-negative off-diagonal rate constants whose magnitudes exceed 1\% of the slowest
+For the analyses shown in the figures, we penalised signals that fell more than
+two standard deviations below the floor. To estimate $\alpha$ we used only rows
+where the reference signal above the floor exceeded 0.1\% of its maximum, but
+included all selected rows when evaluating the penalty. We also penalised
+negative off-diagonal rate constants whose magnitudes exceeded 1\% of the slowest
 fitted decay rate.
 A solution counts as feasible if the sum of squared constraint penalties is below 0.05.
 If the search finds no feasible solution, the algorithm returns the candidate with the
@@ -102,6 +105,55 @@ Among solutions with $\alpha$ within 5\% of the smallest value found, we choose 
 solution with the fewest rate constants above 5\% of the slowest fitted decay rate.
 We break ties using a penalty that favours sparsity. We report the range of each
 rate constant across the feasible solutions found.
+
+\paragraph{Sensitivity to the signal constraint.}
+Even in the absence of measurement errors, the modulus and squared modulus of a
+structure factor need not vary linearly with the populations. The resulting
+departures from the global fit differ from one reflection to another.
+We therefore also tested a single tolerance on the mean squared deviation below
+the floor for each state. For row $h$ of $X$ and state $j$, we used
+\[
+    s_h = \max\left(\sigma,\frac{\lVert X_{h\cdot}-(DE)_{h\cdot}\rVert_2}{\sqrt{T-n}}\right),
+    \qquad
+    u_{hj}=s_h\sqrt{\left[(PP^{\mathsf T})^{-1}\right]_{jj}},
+\]
+where $\sigma$ is the pooled residual standard deviation, $T$ is the number of
+delays and $n$ is the number of states. This estimate requires $T>n$.
+Writing $g_h$ for the reference signal above the floor, we required
+\begin{equation}
+    \max_j \frac{1}{H}\sum_{h=1}^{H}
+    \left[\frac{-A_{hj}-\alpha g_h}{u_{hj}}\right]_+^2 \leq \frac{1}{2},
+    \qquad [x]_+ = \max(x,0),
+    \label{eq:signal-budget}
+\end{equation}
+where $H$ is the number of selected rows. At the floor, a symmetric error of unit
+variance contributes one half to this mean in expectation. We used this value as
+a guide, without assigning it a confidence level.
+
+When $\alpha$ was free, we sought the smallest nonnegative value satisfying
+Eq.~\eqref{eq:signal-budget} over the same $H$ rows, including those with
+$g_h=0$. We evaluated the constraint at $1.25\,\alpha_{\min}$ during continuous
+optimisation and recalculated the minimum scale for each resulting solution.
+We applied this criterion separately from the remaining constraint penalties,
+without imposing the 5\% lower limit on $\sigma$.
+
+We repeated the \gls{ta} analysis and the comparison of the six inputs in
+Fig.~\ref{fig:inputs}, applying both criteria to the same simulated data.
+For the \gls{ta} example, both criteria favoured the irreversible scheme and
+admitted the true reverse rate constant of $1.0~\mathrm{ps}^{-1}$.
+For \carh{} without measurement errors, we also repeated the fits to $\Delta F$
+and $\Delta I$ at all five resolutions. The pooled lifetime error was below
+10\% in six of these ten fits with the original tolerance and in all ten with
+Eq.~\eqref{eq:signal-budget}.
+
+With measurement errors, the median pooled lifetime error was unchanged for each
+input at each resolution. The population error changed in 13 of the 300 fits, all to
+unweighted $\Delta I$, increasing in nine and decreasing in four.
+The choice of tolerance had a more pronounced effect on the assignment of
+decay rates to individual steps. The number of fits admitting more than one
+ordering of the decay rates in an irreversible chain rose from 12 to 206.
+Where two orderings required the same scale and were equally sparse, the
+choice between them could depend on numerical precision.
 
 \subsection{Test system: \carh{} structures and kinetic model}
 \label{sec:methods-test-system}
