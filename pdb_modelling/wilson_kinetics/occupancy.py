@@ -21,7 +21,7 @@ from numpy.typing import NDArray
 from ..wilson import BModel
 from ..wilson.settings import BANDS, DONOR_SEED_OFFSET
 from .run import OUTPUT, Values, _Quadrature, si, sweep
-from .settings import DELAYS, MAIN, OCCUPANCIES, PERCENT, SEEDS, STATES
+from .settings import DELAYS, MAIN, NOISELESS, OCCUPANCIES, PERCENT, SEEDS, STATES
 
 lowrank = import_module("lowrank")
 log = structlog.get_logger()
@@ -118,12 +118,12 @@ class _Reference:
     sigma: Values
 
     @classmethod
-    def measure(cls, series: _Series, seed: int) -> _Reference:
+    def measure(cls, series: _Series, seed: int, *, scale: float = 1.0) -> _Reference:
         donor = series.donors[seed % len(series.donors)]
         rng = np.random.default_rng(seed=DONOR_SEED_OFFSET + seed)
         dark = series.factors[0]
         errors = sweep.em.DonorErrors(
-            np.abs(dark) ** 2, series.inverse_d2, sweep.em.load_donor(donor), rng
+            np.abs(dark) ** 2, series.inverse_d2, sweep.em.load_donor(donor), rng, scale=scale
         )
         amplitude, sigma, *_ = sweep.em.observe_donor(
             dark, errors, rng, series.inverse_d2, series.centric
@@ -147,7 +147,7 @@ class _Reference:
 
 def _score(
     series: _Series,
-    reference: _Reference,
+    reference: _Reference | None,
     occupancy: int,
     name: str,
     data: Values | NDArray[np.float32],
@@ -156,14 +156,15 @@ def _score(
         "model": series.model.value,
         "resolution": series.limit,
         "occupancy": occupancy,
-        "seed": reference.seed,
-        "donor": reference.donor,
+        "seed": reference.seed if reference is not None else NOISELESS,
+        "donor": reference.donor if reference is not None else "none",
         "input": name,
     }
     # CKD's KineticSpace obtains these rates before assigning states. No
     # candidate search or population matching enters the sorted-lifetime score.
     try:
-        fit = lowrank.global_fit(data, series.delays, DECAYS, seed=reference.seed)
+        seed = reference.seed if reference is not None else 0
+        fit = lowrank.global_fit(data, series.delays, DECAYS, seed=seed)
         lifetimes = np.sort(1 / fit["rates"])
         if not np.all(np.isfinite(lifetimes) & (lifetimes > 0)):
             msg = f"Invalid fitted lifetimes {lifetimes}"

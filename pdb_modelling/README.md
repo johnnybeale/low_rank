@@ -21,7 +21,9 @@ repository root, `python -m pdb_modelling.validate_wilson` repeats the checks
 without simulating kinetics.
 
 The [paired kinetic comparison](wilson_kinetics/README.md) covers all five
-resolution limits for both models. The original results and manuscript figures
+resolution limits for both models. The [sampling and noise comparison](wilson_design/README.md)
+uses uniform B for the three-day experiment, the fixed-precision delay
+series and the increased-uncertainty series. The original results and manuscript figures
 are unchanged. The input and grid drivers place new runs in separate
 `uniform/` and `proportional/` subdirectories.
 Set `CARH_B_MODEL=proportional` for the control.
