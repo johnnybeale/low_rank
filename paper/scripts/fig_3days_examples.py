@@ -2,7 +2,10 @@
 Each panel: recovered (solid) and true (dashed) populations of the replicate nearest the median lifetime error.
 -> paper/planning/drafts/fig_3days_examples.pdf/.png, summary CSV and Prism population tables
 """
+from __future__ import annotations
+
 import glob
+from collections.abc import Mapping
 
 import matplotlib
 matplotlib.use("Agg")
@@ -10,6 +13,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.linalg import expm
+
+if __package__:
+    from .matched_populations import FloatArray, matched_populations
+else:
+    from matched_populations import FloatArray, matched_populations
 
 OUT = "paper/planning/drafts"
 CASES = [("d15_b05", "1.5 Å, b = 5 %"), ("d20_b10", "2.0 Å, b = 10 %"), ("d30_b20", "3.0 Å, b = 20 %")]
@@ -21,7 +29,8 @@ ST = ["dark", "I1", "I2", "I3", "I4", "I5"]
 tf = np.logspace(-10, -1, 300)
 
 
-def score(z):
+def score(z: Mapping[str, FloatArray]) -> tuple[float, float, FloatArray, FloatArray]:
+    """Return the two percentage errors and the fitted and true population curves."""
     K, kt = z["K"], 1 / z["tau_true"]
     Kt = np.zeros((6, 6))
     for j in range(5):
@@ -29,9 +38,9 @@ def score(z):
     k = np.array([K[j + 1, j] for j in range(5)])
     lg = np.log(np.where(k > 0, kt / np.where(k > 0, k, 1), np.inf))
     e = min(100 * (np.exp(np.sqrt(np.mean(lg ** 2))) - 1), 1e4)
-    P = np.array([expm(K * x)[:, 0] for x in tf]).T
+    P = matched_populations(z, tf)
     Pt = np.array([expm(Kt * x)[:, 0] for x in tf]).T
-    return e, 100 * np.mean(0.5 * np.abs(P - Pt).sum(0)), P, Pt
+    return float(e), float(100 * np.mean(0.5 * np.abs(P - Pt).sum(0))), P, Pt
 
 
 fig, ax = plt.subplots(3, 3, figsize=(9.6, 8.4), constrained_layout=True, sharex=True, sharey=True)

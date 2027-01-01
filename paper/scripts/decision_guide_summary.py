@@ -7,9 +7,12 @@ ratio = light-dark / baseline (median, min, max and quartiles over
 replicates); lifetime error quartiles err_q25, err_q75.
 -> paper/planning/drafts/decision_guide/summary.csv
 """
+from __future__ import annotations
+
 import glob
 import os
 import sys
+from collections.abc import Mapping
 
 import numpy as np
 import pandas as pd
@@ -17,11 +20,13 @@ from scipy.linalg import expm
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import decision_guide as dg  # noqa: E402
+from matched_populations import FloatArray, matched_populations  # noqa: E402
 
 tf = np.logspace(-10, -1, 300)
 
 
-def score(z):
+def score(z: Mapping[str, FloatArray]) -> tuple[float, float]:
+    """Return pooled lifetime and mean population errors in per cent for one saved fit."""
     K, kt = z["K"], 1 / z["tau_true"]
     Kt = np.zeros((6, 6))
     for j in range(5):
@@ -29,9 +34,9 @@ def score(z):
     k = np.array([K[j + 1, j] for j in range(5)])
     lg = np.log(np.where(k > 0, kt / np.where(k > 0, k, 1), np.inf))
     e = min(100 * (np.exp(np.sqrt(np.mean(lg ** 2))) - 1), 1e4)
-    P = np.array([expm(K * x)[:, 0] for x in tf]).T
+    P = matched_populations(z, tf)
     Pt = np.array([expm(Kt * x)[:, 0] for x in tf]).T
-    return e, 100 * np.mean(0.5 * np.abs(P - Pt).sum(0))
+    return float(e), float(100 * np.mean(0.5 * np.abs(P - Pt).sum(0)))
 
 
 rows = []

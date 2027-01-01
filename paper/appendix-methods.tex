@@ -28,7 +28,7 @@ case, we solved for the state difference spectra by linear least squares with th
 modelled populations. We report the relative Euclidean error after rescaling each
 recovered spectrum to best match the corresponding true spectrum. We also applied
 \gls{ckd} using three states, the known initial populations and ground-state spectrum,
-and 60 random starts in the search for feasible solutions.
+and 60 random starts. We fixed the excitation fraction at \(b=1\), as in the simulation.
 
 \subsection{Constrained kinetic decomposition}
 \label{sec:ckd}
@@ -51,8 +51,8 @@ can contain more than one solution.
     \tbl{%
         Constraints on the $n \times n$ matrix $M$. The diagonal of $\Lambda$ contains
         the fitted eigenvalues $\lambda_\ell$, with the stationary mode last.
-        For difference data, $\rhoref$ is the reference map or spectrum, $b$ is the
-        occupancy, and $\rhofloor$ is the floor. For absolute data, the signal
+        For difference data, $\rhoref$ is the reference map or spectrum, $\alpha$ is the
+        scale factor, and $\rhofloor$ is the floor. For absolute data, the signal
         constraint is $\mathbf{a}_j \geq 0$.
     }{%
         \begin{tabular}{ll}
@@ -63,7 +63,7 @@ can contain more than one solution.
             Known initial state (optional) & $M\mathbf{1} = \mathbf{p}_0$ \\
             Valid rate matrix              & Off-diagonal entries of $M\Lambda M^{-1}$ are
                                              $\geq 0$ \\
-            Physical extrapolated signal   & $\rhoref + \mathbf{a}_j/b \geq \rhofloor$
+            Physical extrapolated signal   & $\mathbf{a}_j + \alpha(\rhoref - \rhofloor) \geq 0$
                                              for every state $j$ \\
             \bottomrule
         \end{tabular}%
@@ -71,28 +71,53 @@ can contain more than one solution.
     \label{tab:constraints}
 \end{table}
 
-For difference data, the absolute signal of state $j$ is
-$\rho_j = \rhoref + \mathbf{a}_j/b$. The floor $\rhofloor$ is zero for spectra and
-amplitudes. For maps, it is 1.2 times the most negative reference density within the
-mask. By default, we use the smallest occupancy among the feasible candidates as
-$b_{\min}$ and restrict the search to $b \leq 1.25\,b_{\min}$. When an external
-occupancy estimate is available, we can fix $b$ to that value.
+For difference data, we introduce a scale factor $\alpha$ such that
+\[
+    \mathbf{a}_j + \alpha(\rhoref - \rhofloor) \geq 0.
+\]
+For ideal difference density maps, the smallest value of $\alpha$ satisfying this
+constraint provides a lower bound on the occupancy $b$. In the absence of an
+independent occupancy estimate, we treat $\alpha$ as a free parameter. We adopted
+this approach in all our \carh{} simulations.
+
+The floor $\rhofloor$ is zero for spectra and amplitudes. For maps, it is 1.2 times
+the most negative reference density within the mask. By default, we use the smallest
+scale factor among the feasible candidates as $\alpha_{\min}$ and restrict the search
+to $\alpha \leq 1.25\,\alpha_{\min}$. When an external occupancy estimate is available,
+we can fix $\alpha$ to that value.
 
 We estimate the decay rates and $D$ by variable projection from multiple starting points
 \cite{Golub1973}. We parameterise $M$ using the null space of the applicable linear
-constraints in Table~\ref{tab:constraints}. We then search for feasible solutions by
-nonlinear least squares, starting from candidate chain orderings and random points.
-We allow signals to fall below the floor by up to two standard deviations and negative
-off-diagonal rate constants with magnitudes up to 1\% of the slowest fitted decay rate.
+constraints in Table~\ref{tab:constraints}. We first consider all possible orderings of
+the fitted decay rates in an irreversible chain (120 for \carh{}). We use the feasible
+chains as starting points for nonlinear least squares, allowing additional transitions
+during optimisation. If none is feasible, we start from the chain with the smallest
+constraint penalty. For the \gls{ta} example, we also used 60 random starting points.
+
+We penalise signals that fall more than two standard deviations below the floor and
+negative off-diagonal rate constants whose magnitudes exceed 1\% of the slowest
+fitted decay rate.
 A solution counts as feasible if the sum of squared constraint penalties is below 0.05.
 If the search finds no feasible solution, the algorithm returns the candidate with the
 smallest constraint penalty.
 
+For computational efficiency, we evaluated the signal constraints on at most 8,000
+rows of $X$. Where more rows were available, we selected the 6,400 with the largest
+absolute signal at any delay and sampled a further 1,600 at random from the remainder.
+We used all rows to estimate the pure-state signals.
+
+By default, we estimate the uncertainty in the input data from the residual variance.
+In the absence of measurement errors, the residuals of the global fit reflect
+departures from the assumed model. To examine the sensitivity of our results to the
+tolerance imposed on the recovered signals, we repeated the analysis with a lower
+limit on the estimated uncertainty of 5\% of the root-mean-square value of the
+input data (Supplementary Fig.~\ref{fig:si-errorfree}).
+
 The method reports four quantities.
 
 \begin{itemize}
-    \item \textbf{Point estimate.} Among solutions within 5\% of the smallest occupancy
-          found, we choose the solution with the fewest rate constants above 5\% of the
+    \item \textbf{Point estimate.} Among solutions with $\alpha$ within 5\% of the smallest
+          value found, we choose the solution with the fewest rate constants above 5\% of the
           slowest fitted decay rate. We break ties using a penalty that favours sparsity.
     \item \textbf{Spread.} We report the largest distance in signal space between the point
           estimate and any other feasible solution found, in the same units as the error.
@@ -102,7 +127,9 @@ The method reports four quantities.
           solutions found.
     \item \textbf{Lack of fit (LOF).} We divide the residual variance of the kinetic fit by
           the residual variance of a rank-$n$ SVD. The ratio is close to 1 when a first-order
-          model fits, and we flag values above 1.02.
+          model fits, and we flag values above 1.02. This ratio is undefined when the
+          number of delays equals $n$, as in our six-delay simulations
+          (Section~\ref{sec:feasibility}).
 \end{itemize}
 
 \subsection{Test system: \carh{} structures and kinetic model}
@@ -128,6 +155,12 @@ in at least three of the four chains. For each selected residue, we used the int
 coordinates in all four chains. We computed the
 complex structure factors of each state with Gemmi \cite{Wojdyr2022} and obtained the
 structure factors at each delay as population-weighted sums.
+
+We calculated both weighted and unweighted difference maps using phases from the
+dark-state model and a grid spacing of approximately one third of the resolution limit.
+For the real-space analysis, we retained only grid points within 6~\AA{} of any
+cofactor atom (B12 or 5AD) in the dark structure. For the reciprocal-space analysis,
+we used all reflections to the same resolution limit.
 
 \subsection{Measurement errors}
 \label{sec:errors}
@@ -226,16 +259,27 @@ In this case, we took $\tau_j = 1/K_{j+1,j}$ for each step $j$ of the simulated
 kinetic scheme, after matching the recovered state-specific signals to their true
 counterparts. Assigning a lifetime to the wrong step therefore incurs an error.
 If any step had no positive recovered rate constant, we counted the run as failed.
+For the three-day simulations, we assigned failed runs a pooled lifetime error of
+10,000\% and capped larger errors at this value before calculating the median.
 
-The second metric was the \emph{fraction of triggered molecules in the wrong state},
+\filbreak
+The second metric was the \emph{population error}, defined as the total variation
+distance between the recovered and true populations,
 \begin{equation}
     f_{\mathrm{wrong}}(t)
-    = \frac{1}{2} \sum_j \left| p_j(t) - p_j^{\mathrm{true}}(t) \right|,
+    = \frac{1}{2} \sum_j \left| p_j(t) - p_j^{\mathrm{true}}(t) \right|.
     \label{eq:wrong-state}
 \end{equation}
-which we averaged over the delays.
+At each delay, this is the minimum fraction of triggered molecules that would have to
+be reassigned among states to reproduce the true populations. For Fig.~\ref{fig:inputs},
+we averaged this error over the 28 simulated measurement delays. For
+Fig.~\ref{fig:occ-delays}(\textit{c}, \textit{d}) and the three-day simulations, we
+evaluated the recovered and true populations at 300 logarithmically spaced delays
+from 0.1~ns to 100~ms and averaged the error over these delays. For Supplementary
+Fig.~\ref{fig:si-errorfree}, we used 200 delays over the same interval.
+When matching recovered states to their simulated
+counterparts, we applied the same permutation to the rate matrix and the initial
+population vector.
 
 For each condition, we report the median and interquartile range across ten replicates.
 We treated a median pooled lifetime error of 10\% or less as a successful kinetic analysis.
-We compared data types on the same noisy replicates using paired Wilcoxon signed-rank tests
-with the Holm correction for multiple comparisons.

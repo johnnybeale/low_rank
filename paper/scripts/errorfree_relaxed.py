@@ -4,10 +4,14 @@ The floor test allows each state to dip 2 sigma_A below the floor, with sigma fr
 Without measurement errors that residual is only the (small) nonlinearity of |F| and I, so the allowance is ~0.
 Here sigma = max(sigma_fit, eps * RMS(X)) for a scan of eps; eps = 0 is the standard analysis.
 Usage: python3 paper/scripts/errorfree_relaxed.py D  -> paper/planning/errorfree_relaxed/<d>.json
+To repeat the two Figure S1 conditions, set EPS=0,0.05 and TAG=_s1.
 """
+from __future__ import annotations
+
 import json
 import os
 import sys
+from typing import Final
 
 os.environ.setdefault("F_ACT", "0.3"); os.environ.setdefault("DARK_START", "1"); os.environ.setdefault("STATE_SET", "states_clean")
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -25,6 +29,7 @@ Fd_o, Ft_o = np.abs(Fd), np.abs(D["Ft"])
 Id_o, It_o = Fd_o ** 2, Ft_o ** 2
 k_true = 1 / np.array(sorted([pop.TAU_FORM] + list(pop.LIFETIMES)))
 Kt = np.zeros((6, 6))
+INITIAL_POPULATIONS: Final = np.eye(len(Kt))[0]
 for j in range(5):
     Kt[j + 1, j], Kt[j, j] = k_true[j], -k_true[j]
 tf = np.logspace(np.log10(t[0]), np.log10(t[-1]), 200)
@@ -47,19 +52,24 @@ for inp, (X, g, floor, A_true) in inputs.items():
     for eps in EPS:
         sig = None
         if eps:
-            ks0 = rs.KineticSpace(X, t, 6, p0=np.eye(6)[0], max_rows=8000)  # sigma from the fit, as resolve() does
+            ks0 = rs.KineticSpace(X, t, 6, p0=INITIAL_POPULATIONS, max_rows=8000)
             sig = max(ks0.sigma, eps * rms)
-        r = rs.resolve(X, t, n=6, p0=np.eye(6)[0], g=g, g_floor=floor, n_random=0, max_rows=8000, seed=0, sigma=sig)
+        r = rs.resolve(
+            X, t, n=6, p0=INITIAL_POPULATIONS, g=g, g_floor=floor, n_random=0,
+            max_rows=8000, seed=0, sigma=sig,
+        )
         perm, _, _ = lr.match(A_true.T, r["A"].T)
         order = [j for j in range(6) if j not in list(perm)] + list(perm)
         K = r["K"][np.ix_(order, order)]
         k = np.array([K[j + 1, j] for j in range(5)])
         lg = np.log(np.where(k > 0, k_true / np.where(k > 0, k, 1), np.inf))
         e = float(min(100 * (np.exp(np.sqrt(np.mean(lg ** 2))) - 1), 1e4))
-        P = np.array([expm(K * x)[:, 0] for x in tf]).T
+        matched_initial = INITIAL_POPULATIONS[order]
+        P = np.array([expm(K * x) @ matched_initial for x in tf]).T
         mw = float(100 * np.mean(0.5 * np.abs(P - Pt).sum(0)))
         out["runs"].append(dict(input=inp, eps=eps, sigma=float(r["sigma"]), sigma_rel=float(r["sigma"] / rms),
-                                lifetime_err_pct=e, wrong_state_pct=mw, alpha=float(r.get("alpha", np.nan))))
+                                lifetime_err_pct=e, wrong_state_pct=mw, alpha=float(r.get("alpha", np.nan)),
+                                initial_populations=matched_initial.tolist()))
         print(d, inp, eps, f"sigma/rms {r['sigma'] / rms:.2e}  e {e:.1f}%  m {mw:.2f}%", flush=True)
 os.makedirs("paper/planning/errorfree_relaxed", exist_ok=True)
 json.dump(out, open(f"paper/planning/errorfree_relaxed/{d:.1f}{os.environ.get('TAG', '')}.json", "w"), indent=1)

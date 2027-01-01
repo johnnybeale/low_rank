@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+from math import sqrt
+from typing import Final
 
 import matplotlib
 matplotlib.use("Agg")
@@ -37,6 +39,13 @@ plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8,
                      "lines.linewidth": 1.3, "lines.markersize": 3, "legend.frameon": False,
                      "font.family": "DejaVu Sans"})
 GROUND = (500, 40, 1.0)   # ground-state band: centre (nm), width, amplitude
+EXCITATION_FRACTION: Final = 1.0  # ds.make subtracts the full ground-state spectrum.
+CKD_STARTS: Final = 60
+CKD_SEED: Final = 0
+
+
+class InfeasibleSchemeError(ValueError):
+    """A mechanism reported in Section 3.1 fails the CKD constraints."""
 
 
 def save(name, table):
@@ -89,7 +98,33 @@ gf2 = lr.global_fit(X2, t, 2)
 seq2 = lr.target_eval(X2, t, lr.linear_K, gf2["rates"], p0)        # standard sequential analysis
 true2 = lr.target_eval(X2, t, lambda r: K_rev, [0.0], p0)           # the true mechanism
 g2 = lr.gaussian_spectra(wl, [GROUND[0]], GROUND[1], GROUND[2])[:, 0]
-con2 = rs.resolve(X2, t, n=3, p0=p0, g=g2, n_random=60)              # this paper's method, same data
+con2 = rs.resolve(
+    X2, t, n=len(p0), p0=p0, g=g2, n_random=CKD_STARTS, seed=CKD_SEED,
+    alpha_fixed=EXCITATION_FRACTION,
+)
+
+# Test the two reverse rates explicitly, independently of the sampled range.
+# The fitted decay rates fix k_AB + k_BA + k_BC and k_AB * k_BC.
+space = con2["space"]
+rate_sum = float(np.sum(space.rates))
+rate_product = float(np.prod(space.rates))
+checked_schemes: list[dict[str, float]] = []
+for reverse_rate in (0.0, float(K_rev[0, 1])):
+    forward_sum = rate_sum - reverse_rate
+    forward_rate = (forward_sum + sqrt(forward_sum**2 - 4 * rate_product)) / 2
+    exit_rate = rate_product / forward_rate
+    rate_matrix = lr.K_from_edges(
+        len(p0), [(0, 1, forward_rate), (1, 0, reverse_rate), (1, 2, exit_rate)],
+    )
+    modes = rs._model_M(rate_matrix, p0, space.rates)
+    penalty = float(space.infeasibility(space.theta_of(modes), EXCITATION_FRACTION))
+    if not penalty < rs.FEAS_TOL:
+        msg = f"CKD constraint penalty {penalty} for k_BA={reverse_rate} ps^-1"
+        raise InfeasibleSchemeError(msg)
+    checked_schemes.append(
+        {"k12": forward_rate, "k21": reverse_rate, "k23": exit_rate, "penalty": penalty},
+    )
+
 # 6. the same data analysed with the reversible scheme, assuming k12 = k21.  The rate
 #    constants follow from the two fitted decay rates: k12 + k21 + k23 = r1 + r2 and
 #    k12 k23 = r1 r2; the larger root for k12 is taken.
@@ -126,7 +161,9 @@ num = dict(rates_true=[1.0, 0.05], rates_fit=rates.tolist(), rank_estimate=int(r
                                                resid=revfit["resid"],
                                                eads_error=err(revfit["A"], tr2["A"]).tolist(),
                                                abs_min=abs_min(revfit["A"]).tolist()),
-                           constrained=dict(point_error=lr.score(tr2, con2["A"], con2["P"])["err_A"],
+                           constrained=dict(excitation_fraction=EXCITATION_FRACTION,
+                                            checked_schemes=checked_schemes,
+                                            point_error=lr.score(tr2, con2["A"], con2["P"])["err_A"],
                                             spread=con2["spread"], band_coverage=rs.coverage(con2, tr2),
                                             k21_range=list(rs.rate_constant_ranges(con2).get((1, 0), (0, 0))),
                                             k12_range=list(rs.rate_constant_ranges(con2).get((0, 1), (0, 0))))))

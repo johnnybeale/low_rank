@@ -2,8 +2,8 @@
 
 Same simulation and analysis as pdb_modelling/inputs_check.py (b = 30 %, 28 delays, PDB-median
 crystal, donor errors; seed -1 = error-free reference), but keeps what the stored inputs_check
-results do not: the recovered rate matrix K and populations P (states ordered dark*, I1..I5 by
-matching the recovered signals to the truth), the lifetimes, the per-state signal CC, LOF and
+results do not: the recovered rate matrix K, initial vector p0 and populations P (states ordered
+dark*, I1..I5 by matching the recovered signals to the truth), the lifetimes, the signal CC, LOF and
 rank estimate.  One task = one (resolution, seed), all six inputs on the same simulated data.
 
 Usage (from the repository root or anywhere):
@@ -13,8 +13,11 @@ Usage (from the repository root or anywhere):
 INPUT: fofo qfofo dF dF_sigma dI dI_sigma (default: all).  -> OUTDIR/<input>_<d>_<seed>.npz
 Finished (input, d, seed) files are skipped, so a rerun only does what is missing.
 """
+from __future__ import annotations
+
 import os
 import sys
+from typing import Final
 
 os.environ.setdefault("F_ACT", "0.3")
 os.environ.setdefault("DARK_START", "1")
@@ -25,6 +28,7 @@ sys.path.insert(0, ROOT)
 
 import numpy as np  # noqa: E402
 
+INITIAL_POPULATIONS: Final = np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 RES = [1.0, 1.5, 2.0, 2.5, 3.0]
 SEEDS = [-1] + list(range(10))
 INPUTS = ["fofo", "qfofo", "dF", "dF_sigma", "dI", "dI_sigma"]
@@ -81,8 +85,10 @@ def run_task(out, d, seed, inputs=INPUTS):
                 X, g, A_true = ((It_o - Id_o) * w).T, np.clip(Id_o, 0, None) * w, ((Is[1:] - Is[0]) * w).T
             floor = 0.0
         try:
-            r = rs.resolve(X, t, n=6, p0=np.eye(6)[0], g=g, g_floor=floor, n_random=0, max_rows=8000,
-                           seed=max(seed, 0))
+            r = rs.resolve(
+                X, t, n=len(INITIAL_POPULATIONS), p0=INITIAL_POPULATIONS, g=g, g_floor=floor,
+                n_random=0, max_rows=8000, seed=max(seed, 0),
+            )
         except Exception as e:  # noqa: BLE001
             np.savez(path, failed=True, error=repr(e))
             print(f"{inp} {d} A seed {seed}: failed {e!r}", flush=True)
@@ -94,7 +100,8 @@ def run_task(out, d, seed, inputs=INPUTS):
         K = r["K"][np.ix_(order, order)]
         cc = [float(np.corrcoef(r["A"][:, perm[i]], A_true[:, i])[0, 1]) for i in range(5)]
         tau = np.sort(1 / r["rates"])
-        np.savez(path, failed=False, t=t, P=P, Pkin=Pkin, K=K, tau=tau, tau_true=tau_true, cc=cc,
+        np.savez(path, failed=False, t=t, P=P, Pkin=Pkin, K=K, p0=INITIAL_POPULATIONS[order],
+                 tau=tau, tau_true=tau_true, cc=cc,
                  lof=r["lof"], rank=lr.estimate_rank(X), donor=str(D.get("donor", "")))
         worst = 100 * (10 ** np.max(np.abs(np.log10(tau / tau_true))) - 1)
         print(f"{inp} {d} A seed {seed}: worst {worst:.1f}%  pop {np.abs(P - Pkin).max():.3f}", flush=True)

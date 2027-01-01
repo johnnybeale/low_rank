@@ -2,10 +2,15 @@
 x: R_iso light-dark at one delay (a) or its ratio to the noise (b); y: median lifetime error. One line per sample (resolution x occupancy), points at 10 -> 20 -> 30 delays of the same 3 days.
 -> paper/planning/drafts/fig_decision_ratio.pdf/.png, Prism table paper/planning/drafts/csv/prism_dg_ratio_vs_error.csv
    (median and range over replicates as -/+ distances; lifetime errors capped at 1000 %), and the same as one
-   Prism data set per sample: ..._by_sample.csv (b = 20, 30 %) and ..._by_sample_all.csv
+   Prism data set per sample: ..._by_sample.csv (b = 20, 30 %) and ..._by_sample_all.csv.
+   Figure 4b uses ..._by_sample_iqr.csv with separate + and − quartile offsets on both axes.
 """
+from __future__ import annotations
+
+import csv
 import os
 import sys
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -32,7 +37,7 @@ for ax, xc, xlab in [(axs[0], "riso_pct", "R$_{iso}$ light–dark at one delay (
         g = g.sort_values("delays")
         y = g[col].clip(upper=1e3) if log else g[col]
         ax.plot(g[xc], y, "-", color=RES_C[d], lw=1.2, alpha=0.8)
-        for n, x, yy in zip(g.delays, g[xc], y):
+        for n, x, yy in zip(g.delays, g[xc], y, strict=True):
             ax.plot(x, yy, MK[n], color=RES_C[d], ms=5, mec="white", mew=0.8)
         if b >= 0.1:
             ax.text(g[xc].iloc[0] + (0.012 if xc == "ratio" else 0.12), y.iloc[0], f"{100 * b:.0f} %", fontsize=6, color=MUTED, va="center")
@@ -58,32 +63,34 @@ e = S.median_err.clip(upper=1e3)
 T["lifetime_err"], T["err_minus"], T["err_plus"] = e, e - S.min_err.clip(upper=1e3), S.max_err.clip(upper=1e3) - e
 T.to_csv(f"{CSV}/prism_dg_ratio_vs_error.csv", index=False, float_format="%.4g")
 
-# Prism XY layout, one data set per sample (staggered rows): X, symmetric X error (the larger distance from the median to
-# the replicate min or max, so the bar covers the range), then per sample Y, +error, -error (Prism's column order)
-def staggered(T, path, iqr=False):
-    labs = []
-    rows = []
-    for (d, b), g in T.groupby(["d", "b"]):
-        labs.append(f"{d:.1f} Å {100 * b:.0f}%")
-        for _, r in g.sort_values("delays").iterrows():
-            if iqr:
-                rows.append((r.ratio, (r.ratio_q75 - r.ratio_q25) / 2, len(labs) - 1, r.lifetime_err,
-                             r.err_q75 - r.lifetime_err, r.lifetime_err - r.err_q25))
-            else:
-                rows.append((r.ratio, max(r.ratio_minus, r.ratio_plus), len(labs) - 1, r.lifetime_err, r.err_plus, r.err_minus))
-    head = ["ratio", "ratio err"] + [c for lab in labs for c in (lab, "+", "−")]
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(",".join(head) + "\n")
-        for x, xe, i, y, ep, em in rows:
-            cells = [""] * (3 * len(labs))
-            cells[3 * i: 3 * i + 3] = [f"{y:.4g}", f"{ep:.4g}", f"{em:.4g}"]
-            fh.write(",".join([f"{x:.4g}", f"{xe:.3g}"] + cells) + "\n")
+def _write_staggered(table: pd.DataFrame, path: str, *, iqr: bool = False) -> None:
+    """Write one set of Y, +error, −error columns per resolution and occupancy."""
+    samples = table.groupby(["d", "b"])
+    labels = [f"{d:.1f} Å {100 * b:.0f}%" for d, b in samples.groups]
+    x_columns = ["ratio", "ratio +", "ratio −"] if iqr else ["ratio", "ratio err"]
+    with Path(path).open("w", encoding="utf-8", newline="") as output:
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(x_columns + [name for label in labels for name in (label, "+", "−")])
+        for index, (_, sample) in enumerate(samples):
+            for row in sample.sort_values("delays").itertuples():
+                x, y = row.ratio, row.lifetime_err
+                if iqr:
+                    # The median need not be halfway between the two quartiles.
+                    x_errors = [f"{row.ratio_q75 - x:.4g}", f"{x - row.ratio_q25:.4g}"]
+                    upper, lower = row.err_q75 - y, y - row.err_q25
+                else:
+                    # Retain the symmetric X range used by the two older range tables.
+                    x_errors = [f"{max(row.ratio_minus, row.ratio_plus):.3g}"]
+                    upper, lower = row.err_plus, row.err_minus
+                cells = [""] * (3 * len(labels))
+                cells[3 * index : 3 * index + 3] = [f"{v:.4g}" for v in (y, upper, lower)]
+                writer.writerow([f"{x:.4g}", *x_errors, *cells])
 
 
-staggered(T[T.b >= 0.2], f"{CSV}/prism_dg_ratio_vs_error_by_sample.csv")
-staggered(T, f"{CSV}/prism_dg_ratio_vs_error_by_sample_all.csv")
+_write_staggered(T[T.b >= 0.2], f"{CSV}/prism_dg_ratio_vs_error_by_sample.csv")
+_write_staggered(T, f"{CSV}/prism_dg_ratio_vs_error_by_sample_all.csv")
 for c in ("ratio_q25", "ratio_q75"):
     T[c] = S[c]
 T["err_q25"], T["err_q75"] = S.err_q25.clip(upper=1e3), S.err_q75.clip(upper=1e3)
-staggered(T[T.b >= 0.2], f"{CSV}/prism_dg_ratio_vs_error_by_sample_iqr.csv", iqr=True)   # X err: half the IQR
+_write_staggered(T[T.b >= 0.2], f"{CSV}/prism_dg_ratio_vs_error_by_sample_iqr.csv", iqr=True)
 print("written")
