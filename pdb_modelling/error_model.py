@@ -1,5 +1,8 @@
 """Realistic measurement errors for TtCarH at a chosen resolution.
 
+The manuscript donor path uses the atomic models in wilson/ before noise is
+added. The 9S06 parametric calibration below is a separate historical model.
+
 Calibration (9S06, the dark dataset: measured intensities to 2.05 A)
 -------------------------------------------------------------------
 Per resolution shell (in s^2 = 1/d^2):
@@ -47,16 +50,24 @@ Simulation
 
 Run:  ../.venv/bin/python error_model.py  -> error_model.json, error_model.png (validation)
 """
+from __future__ import annotations
+
 import json
 import os
 import sys
+from functools import cache
 
 import gemmi
 import numpy as np
+import structlog
 from scipy.optimize import least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+from pdb_modelling.wilson import BFactorError, atomic_b  # noqa: E402
+
+log = structlog.get_logger()
 CAL_PATH = os.path.join(HERE, "error_model.json")
 D_REF = 2.05
 N_SHELLS = 20
@@ -240,12 +251,29 @@ def pdb_median_isigi(d):
             float(np.interp(d, xs, [float(r["isigi_high"]) for r in rows])))
 
 
+@cache
+def _minimum_native_b(state_set: str) -> float:
+    # The historical correction acts on the solvent and all states together.
+    import simulate as sim
+
+    minima = [
+        float(atomic_b(gemmi.read_structure(os.path.join(HERE, state_set, f"{state}.cif"))).min())
+        for state in sim.pop.STATES
+    ]
+    return min(float(sim.B_SOL), *minima)
+
+
 def setup_resolution(F_dark, hkl, cell, d, cal, state_set="states_clean"):
     """PDB-median crystal at resolution d (see module docstring).
     Returns dict(B_mean, dB, sig_scale=(c_bg, c_eps), scale, targets) where
     `scale` multiplies the complex F of every state."""
     B_target = pdb_median_B(d)
     dB = B_target - model_mean_B(state_set)
+    # For orthorhombic CarH the smallest principal shift is the worst direction.
+    minimum = _minimum_native_b(state_set) + dB + np.min(cal["b_aniso"])
+    if not np.isfinite(minimum) or minimum <= 0:
+        msg = f"Parametric 9S06 correction at {d} Å would give a minimum B of {minimum:g} Å²"
+        raise BFactorError(msg)
     scale = scale_factors(hkl, cell, d, cal, dB=dB)
     s2 = inv_d2(cell, hkl)
     I = np.abs(F_dark * scale) ** 2
@@ -346,7 +374,11 @@ def main():
         sim.DMIN = d
         hkl, fa = sim.f_atoms(st)
         _, fm, _ = sim.f_mask(st)
-        su = setup_resolution(fa + fm, hkl, st.cell, d, cal)
+        try:
+            su = setup_resolution(fa + fm, hkl, st.cell, d, cal)
+        except BFactorError as error:
+            log.warning("Skipping invalid parametric model", resolution=d, reason=str(error))
+            continue
         Fs = (fa + fm) * su["scale"]
         F, sF, I, I_obs, sig = observe(Fs, hkl, st.cell, sg, rng, cal, sig_scale=su["sig_scale"])
         s2 = inv_d2(st.cell, hkl)
@@ -396,7 +428,7 @@ def main():
     ax.set_yscale("log")
     ax.set_xlabel("resolution", fontsize=9, color=fs.INK2)
     ax.set_ylabel("⟨I/σ(I)⟩ per shell", fontsize=9, color=fs.INK2)
-    fs.title(ax, "(c) PDB-median crystals (used for CarH)",
+    fs.title(ax, "(c) Historical PDB-median model",
              "mean B and ⟨I/σ⟩ (overall, outer shell) = PDB medians at d")
     ax.legend(fontsize=7.5, frameon=False)
     for a in axes:
@@ -499,12 +531,6 @@ class DonorErrors:
             j = np.clip(q + self.jitter[m], 0, n - 1)
             sig[m] = sh["sn"][j] * self.mean[k]
         return sig * self.scale
-
-
-def donor_scale(hkl, cell, dB):
-    """Signal for donor errors: only the overall B shift to the PDB median (no 9S06 shell
-    scale or anisotropy; the donor's own intensity distribution per shell sets the errors)."""
-    return np.exp(-dB * inv_d2(cell, hkl) / 4)
 
 
 def observe_donor(F_scaled, errs, rng, s2, centric):

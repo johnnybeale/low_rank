@@ -2,18 +2,20 @@
 """Validate the donor error model (error_model.DonorErrors) for TtCarH at 1.0-3.0 A.
 
 For each target resolution and each of its 3 donors: simulate the dark dataset of a
-PDB-median crystal (mean B = PDB median at d) with donor errors and compare
+uniform Wilson crystal with donor errors and compare
   overall / outer-shell <I/sigma> and fraction of negative intensities
   with the donor's own deposited data and the PDB-median targets;
   <I/sigma> per shell (donor vs simulated);
   the detectability of the light-minus-dark change, total chi = sqrt(sum (dI/sigma(dI))^2),
-  for 30 % I5, against the
-  old parametric model (setup_resolution).
-Run:  python donor_errors_check.py   -> donor_errors_check.png, donor_errors_check.json
+  for 30 % I5.
+Run:  python donor_errors_check.py   -> wilson_validation/donor_errors_check.{png,json}
 """
+from __future__ import annotations
+
 import json
 import os
 import sys
+from typing import Final, TypeAlias, TypedDict
 
 os.environ.setdefault("F_ACT", "0.3")
 os.environ.setdefault("DARK_START", "1")
@@ -22,45 +24,47 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import numpy as np  # noqa: E402
+from numpy.typing import NDArray  # noqa: E402
 
 import error_model as em  # noqa: E402
 import sweep  # noqa: E402
+from pdb_modelling.wilson.settings import BANDS, OUTER_QUANTILE, OUTPUT_DIR  # noqa: E402
 
-RES = [1.0, 1.5, 2.0, 2.5, 3.0]
+RES: Final = list(BANDS)
+Values: TypeAlias = NDArray[np.float64]
 
 
-def shell_isig(I, sig, s2, n=20):
+class _Comparison(TypedDict):
+    targets: tuple[float, float]
+    B: float
+    n_refl: int
+    donors: dict[str, dict[str, float | list[float]]]
+
+
+def shell_isig(
+    I: Values, sig: Values, s2: Values, *, n: int = em.DONOR_SHELLS
+) -> tuple[Values, Values]:
+    """Return mean I/σ and relative squared reciprocal spacing in each shell."""
     x = s2 / s2.max()
     e = np.quantile(x, np.linspace(0, 1, n + 1))
     k = np.clip(np.searchsorted(e, x, side="right") - 1, 0, n - 1)
     return np.array([np.mean(I[k == i] / sig[k == i]) for i in range(n)]), np.array([np.mean(x[k == i]) for i in range(n)])
 
 
-def main():
-    cal = em.load_cal()
-    out = {}
+def main() -> None:
+    """Check the same precomputed factors used in the donor simulations."""
+    out: dict[float, _Comparison] = {}
     for d in RES:
-        hkl, Fs, cell, sg = sweep.state_sf(d)
+        (hkl, Fs, cell, _), metadata = sweep.diffraction_model(d, noise="donor")
         s2 = em.inv_d2(cell, hkl)
-        centric = em.centric_flags(hkl, sg)
-        top = s2 >= np.quantile(s2, 0.95)
-        dB = em.pdb_median_B(d) - em.model_mean_B()
-        scale = em.donor_scale(hkl, cell, dB)
-        Fd, F5 = Fs[0] * scale, (0.7 * Fs[0] + 0.3 * Fs[5]) * scale
+        top = s2 >= np.quantile(s2, OUTER_QUANTILE)
+        Fd, F5 = Fs[0], 0.7 * Fs[0] + 0.3 * Fs[5]
         Id, I5 = np.abs(Fd) ** 2, np.abs(F5) ** 2
         t_all, t_hi = em.pdb_median_isigi(d)
-        # old parametric model
-        su = em.setup_resolution(Fs[0], hkl, cell, d, cal)
-        sp_d = em.sigma_I(np.abs(Fs[0] * su["scale"]) ** 2, s2, cal, su["sig_scale"])
-        sp_5 = em.sigma_I(np.abs(F5 / scale * su["scale"]) ** 2, s2, cal, su["sig_scale"])
-        dI_p = np.abs(F5 / scale * su["scale"]) ** 2 - np.abs(Fs[0] * su["scale"]) ** 2
-        snr_param = float(np.sqrt(np.sum(dI_p ** 2 / (sp_d ** 2 + sp_5 ** 2))))
-        out[d] = dict(targets=(t_all, t_hi), B=em.pdb_median_B(d), n_refl=int(len(hkl)), snr_param=snr_param, donors={})
-        print(f"{d} A: {len(hkl)} reflections, mean B {em.pdb_median_B(d):.1f}; PDB-median <I/sig> {t_all:.1f} / outer {t_hi:.2f}; "
-              f"old parametric model total chi {snr_param:.2f}")
+        out[d] = dict(targets=(t_all, t_hi), B=metadata["B_mean"], n_refl=len(hkl), donors={})
         for pid in em.donors_for(d):
             dn = em.load_donor(pid)
-            rng = np.random.default_rng(0)
+            rng = np.random.default_rng(seed=0)
             errs = em.DonorErrors(Id, s2, dn, rng)
             sd, s5 = errs.sigma(Id), errs.sigma(I5)
             Iobs = Id + sd * rng.standard_normal(len(Id))
@@ -75,11 +79,14 @@ def main():
             print(f"   {pid} ({dn['d']:.2f} A): <I/sig> donor {r['donor_isig']:.1f} sim {r['sim_isig']:.1f} | outer donor "
                   f"{r['donor_isig_outer']:.2f} sim {r['sim_isig_outer']:.2f} | neg donor {r['donor_neg']:.3f} sim {r['sim_neg']:.3f}"
                   f" | total chi {snr:.0f}", flush=True)
-    json.dump({str(k): v for k, v in out.items()}, open(os.path.join(HERE, "donor_errors_check.json"), "w"), indent=1)
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    with (OUTPUT_DIR / "donor_errors_check.json").open("w", encoding="utf-8") as stream:
+        json.dump(out, stream, indent=1)
     figure(out)
 
 
-def figure(out):
+def figure(out: dict[float, _Comparison]) -> None:
+    """Plot donor comparisons and the detectability of a fixed I5 mixture."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -113,7 +120,6 @@ def figure(out):
     fs.title(ax, "(b) Overall (circles) and outer-shell (squares) ⟨I/σ⟩", "grey bars: PDB median at d")
     ax = axes[2]
     ds = list(out)
-    ax.plot(ds, [out[d]["snr_param"] for d in ds], "s--", color="#9a9a95", lw=1.5, label="old parametric model")
     for d in ds:
         v = [r["snr_dI"] for r in out[d]["donors"].values()]
         ax.plot([d] * len(v), v, "o", color=cols[d], ms=6, mec="white")
@@ -129,7 +135,7 @@ def figure(out):
     fig.suptitle("Donor error model: measured σ(I) of real PDB datasets, transferred in Wilson-normalised form",
                  fontsize=10.5, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0, 1, 0.93))
-    fig.savefig(os.path.join(HERE, "donor_errors_check.png"), dpi=150)
+    fig.savefig(OUTPUT_DIR / "donor_errors_check.png", dpi=150)
 
 
 if __name__ == "__main__":

@@ -23,12 +23,16 @@ Steps
 
 Run:  ../.venv/bin/python simulate.py
 """
+from __future__ import annotations
+
 import os
 import string
 import sys
+from typing import TypeAlias
 
 import gemmi
 import numpy as np
+from numpy.typing import NDArray
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -36,6 +40,7 @@ import populations as pop  # noqa: E402
 
 DMIN = 1.5
 K_SOL, B_SOL = 0.35, 46.0
+AtomFactors: TypeAlias = tuple[NDArray[np.int64], NDArray[np.complex64]]
 SUPERPOSE = {"I5"}  # states from a non-isomorphous crystal
 
 
@@ -180,40 +185,50 @@ def make_ensemble(states, p, cutoff=1e-6):
 # --------------------------------------------------------------------------
 # 3. structure factors
 # --------------------------------------------------------------------------
-def _asu_sorted(asu):
+def _asu_sorted(asu: gemmi.ComplexAsuData) -> AtomFactors:
     hkl = np.array(asu.miller_array, dtype=int)
     v = np.array(asu.value_array)
     o = np.lexsort((hkl[:, 2], hkl[:, 1], hkl[:, 0]))
     return hkl[o], v[o]
 
 
-def f_atoms(st):
+def f_atoms(st: gemmi.Structure, *, resolution: float | None = None) -> AtomFactors:
+    """Calculate the atomic contribution, using the script limit when omitted."""
+    limit = DMIN if resolution is None else resolution
     dc = gemmi.DensityCalculatorX()
-    dc.d_min = DMIN
+    dc.d_min = limit
     dc.rate = 1.5
     dc.set_refmac_compatible_blur(st[0])
     dc.set_grid_cell_and_spacegroup(st)
     dc.put_model_density_on_grid(st[0])
     grid = gemmi.transform_map_to_f_phi(dc.grid)
-    return _asu_sorted(grid.prepare_asu_data(dmin=DMIN, unblur=dc.blur))
+    return _asu_sorted(grid.prepare_asu_data(dmin=limit, unblur=dc.blur))
 
 
-def inv_d2(cell, hkl):
+def inv_d2(cell: gemmi.UnitCell, hkl: NDArray[np.int64]) -> NDArray[np.float64]:
     """1/d^2 for each reflection, from the fractionalisation matrix."""
     M = np.array(cell.frac.mat.tolist())
-    return np.sum((hkl @ M) ** 2, 1)
+    result: NDArray[np.float64] = np.sum((hkl @ M) ** 2, 1)
+    return result
 
 
-def f_mask(st):
+def f_mask(
+    st: gemmi.Structure, *, resolution: float | None = None
+) -> tuple[NDArray[np.int64], NDArray[np.complex128], float]:
     """Flat bulk solvent: k_sol exp(-B_sol s^2/4) x FT(solvent mask)."""
+    if not np.isfinite(B_SOL) or B_SOL <= 0:
+        msg = f"Expected a finite positive solvent B, got {B_SOL}"
+        raise ValueError(msg)
+    limit = DMIN if resolution is None else resolution
     grid = gemmi.FloatGrid()
-    grid.setup_from(st, spacing=DMIN / 4)
+    grid.setup_from(st, spacing=limit / 4)
     masker = gemmi.SolventMasker(gemmi.AtomicRadiiSet.Refmac)
     masker.put_mask_on_float_grid(grid, st[0])     # 1 = solvent, 0 = macromolecule
     solvent_fraction = float(np.mean(np.array(grid, copy=False)))
-    hkl, fm = _asu_sorted(gemmi.transform_map_to_f_phi(grid).prepare_asu_data(dmin=DMIN))
+    hkl, fm = _asu_sorted(gemmi.transform_map_to_f_phi(grid).prepare_asu_data(dmin=limit))
     s2 = inv_d2(st.cell, hkl)
-    return hkl, K_SOL * np.exp(-B_SOL * s2 / 4) * fm, solvent_fraction
+    solvent = np.asarray(K_SOL * np.exp(-B_SOL * s2 / 4) * fm, dtype=np.complex128)
+    return hkl, solvent, solvent_fraction
 
 
 def write_mtz(path, hkl, F, cell, sg, extra=None):

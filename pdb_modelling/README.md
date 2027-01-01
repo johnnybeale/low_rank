@@ -11,6 +11,19 @@ Simulated light-minus-dark (Fo−Fo) series built from the TtCarH cobalamin-bind
 | I4 | 9S0B | 3 ms |
 | I5 | 9S0J | 10 ms |
 
+## Wilson B models for the donor simulations
+
+The donor simulations use a common atomic B at each resolution. A proportional
+control preserves the relative B values of individual atoms. See the
+[five-resolution validation](wilson_validation/README.md) for the calibration,
+the checks against measured diffraction data and the limitations. From the
+repository root, `python -m pdb_modelling.validate_wilson` repeats the checks
+without simulating kinetics.
+
+The archived kinetics and figures predate this change. The input and grid
+drivers place new runs in separate `uniform/` and `proportional/` subdirectories.
+Set `CARH_B_MODEL=proportional` for the control.
+
 ## Pipeline
 
 | Step | Script | Output |
@@ -82,13 +95,17 @@ Data are computed as F(t) = Σ pᵢ Fᵢ, which equals the ensemble Fcalc; no en
 
 ```
 ../.venv/bin/python sweep.py delays activation resolution                       # perfect data
-../.venv/bin/python sweep.py delays_noisy activation_noisy resolution_noisy --seeds 10   # with errors
 ../.venv/bin/python plot_sweeps.py; ../.venv/bin/python plot_noisy_sweeps.py
 ```
 
 Results are in `sweeps/`: `scorecard.csv`, `scorecard.png` (perfect data), `scorecard_noisy.png` and `scorecard_noisy_summary.csv` (10 replicates, median, quartiles and range), and one `<sweep>.json` per sweep.
 
-## Measurement errors (`error_model.py`)
+## Historical parametric measurement errors (`error_model.py`)
+
+The archived `*_noisy` sweeps used the 9S06 correction below. The code now
+rejects any correction that would make a principal B value non-positive.
+This rules out the historical correction at 1.0, 1.5 and 2.0 Å for the
+cleaned structures. The donor simulations use the Wilson models above.
 
 The error form is calibrated on the measured 9S06 intensities (2.05 Å):
 
