@@ -1,0 +1,114 @@
+{
+ "d": 1.0,
+ "b_model": "uniform",
+ "b_parameter": 7.95427131318047,
+ "seed": 0,
+ "occupancy": 0.3,
+ "delays": 28,
+ "averaging_delays": 200,
+ "noise": false,
+ "runs": [
+  {
+   "input": "fofo",
+   "eps": 0.0,
+   "sigma": 0.0008109448806293162,
+   "sigma_rel": 0.012620400414835196,
+   "lifetime_err_pct": 1.1618913247251728,
+   "wrong_state_pct": 0.18775502772268332,
+   "alpha": 0.34341196727462636,
+   "initial_populations": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "input": "fofo",
+   "eps": 0.05,
+   "sigma": 0.0032128334045410157,
+   "sigma_rel": 0.05,
+   "lifetime_err_pct": 1.1618913247251728,
+   "wrong_state_pct": 0.18775502772268332,
+   "alpha": 0.3378344860991992,
+   "initial_populations": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "input": "dF",
+   "eps": 0.0,
+   "sigma": 0.4052525430898827,
+   "sigma_rel": 0.02102009511332692,
+   "lifetime_err_pct": 1.675812012680633,
+   "wrong_state_pct": 0.196021475363432,
+   "alpha": 1.8900392200630993,
+   "initial_populations": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "input": "dF",
+   "eps": 0.05,
+   "sigma": 0.9639645798580357,
+   "sigma_rel": 0.05,
+   "lifetime_err_pct": 1.675812012680633,
+   "wrong_state_pct": 0.196021475363432,
+   "alpha": 1.7219528004483562,
+   "initial_populations": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "input": "dI",
+   "eps": 0.0,
+   "sigma": 174.11732360243872,
+   "sigma_rel": 0.008596860140076002,
+   "lifetime_err_pct": 0.6584901427903578,
+   "wrong_state_pct": 0.107862574965623,
+   "alpha": 0.9810480989662207,
+   "initial_populations": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "input": "dI",
+   "eps": 0.05,
+   "sigma": 1012.6797503123006,
+   "sigma_rel": 0.05,
+   "lifetime_err_pct": 0.6584901427903578,
+   "wrong_state_pct": 0.107862574965623,
+   "alpha": 0.972222711481753,
+   "initial_populations": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}

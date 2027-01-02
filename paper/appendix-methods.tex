@@ -147,25 +147,41 @@ intensities to be negative to exclude datasets with truncated weak reflections. 
 are listed in Supplementary Table~\ref{tab:donors}.
 
 \filbreak
-We divided the donor reflections among 20 shells in $u = s^2/s_{\max}^2$, with $s = 1/d$.
+Following the approximation of Holton and Frankel \cite{Holton2010}, we used a
+single isotropic $B$ factor for all atoms. At each resolution, we adjusted $B$
+until the slope of the Wilson plot for the dark structure matched the median
+slope of the three donors. We calculated the bulk-solvent contribution separately
+for each structure, with a scale factor of 0.35 and a solvent $B$ factor of 46~\AA$^2$.
+
+We fitted a straight line to $\ln\langle I/\varepsilon_h\rangle$ as a function
+of $s^2$, where $s$ is the reciprocal of the lattice spacing and $\varepsilon_h$
+is the crystallographic symmetry factor. We calculated the mean in each of 40 shells
+of equal width in $s^2$, retaining negative intensities. For the five resolution limits listed
+above, the fits extended from 3.5~\AA{} to 1.05, 1.55, 2.10, 2.60 and 3.10~\AA{},
+respectively. The fitted atomic $B$ factors were 7.95, 14.62, 17.92, 52.29 and
+61.07~\AA$^2$. We used the same value for the dark structure and all five intermediates.
+
+To transfer the uncertainties, we divided the donor reflections into 20 shells
+in $u = s^2/s_{\max}^2$, each containing approximately the same number of reflections.
 For each donor reflection, we expressed its uncertainty relative to the mean intensity
 in its shell,
 \begin{equation}
     \epsilon = \frac{\sigma(I)}{\langle I \rangle_{\mathrm{shell}}}.
     \label{eq:eps}
 \end{equation}
-For each simulated reflection, we chose a donor reflection at random from the 24 nearest
-in intensity rank within the same shell. We used its $\epsilon$ to set the simulated
-uncertainty,
+For each simulated reflection, we divided its error-free intensity by the mean
+dark intensity in its shell and ranked it among the similarly normalised donor
+intensities. We added a random integer from $-12$ to $+12$ to this rank, limiting
+the result to the range of ranks in the shell. We used the corresponding donor
+reflection's $\epsilon$ to set the simulated uncertainty,
 \begin{equation}
-    \sigma(I) = \epsilon\,\langle I_{\mathrm{sim}} \rangle_{\mathrm{shell}}.
+    \sigma(I) = \epsilon\,\langle \Iref \rangle_{\mathrm{shell}}.
     \label{eq:sigma}
 \end{equation}
 This transferred the donor's shell-wise $\langle I/\sigma\rangle$, intensity dependence
-of the uncertainties and resolution limit. We selected the matching donor reflection
-using the error-free dark intensities and used the same match for every dataset in the
-series. Before transferring the uncertainties, we shifted the simulated $B$ factors by a
-constant so that their mean matched the \gls{pdb} median at $d$.
+of the uncertainties and resolution limit. We recalculated the ranks at each delay
+but kept the dark shell means and the random offset for each reflection fixed
+throughout the series.
 
 We generated observed intensities by adding Gaussian noise,
 \begin{equation}
@@ -173,15 +189,17 @@ We generated observed intensities by adding Gaussian noise,
     \label{eq:iobs}
 \end{equation}
 and converted them to amplitudes and their uncertainties by French--Wilson scaling
-\cite{French1978}. The simulated dark datasets reproduced the donors' overall
-$\langle I/\sigma\rangle$ to within 3\% for 13 of the 15 donors and within 12.4\% for all
-15. They reproduced the outer-shell $\langle I/\sigma\rangle$ to within 25\% and also
-reproduced the fraction of negative intensities.
+\cite{French1978}. The simulated dark datasets reproduced the overall
+$\langle I/\sigma\rangle$ calculated from the deposited intensities to within 3\%
+for 13 of the 15 donors and within 12.2\% for all
+15. They reproduced the outer-shell $\langle I/\sigma\rangle$ to within 23\% and the
+fraction of negative intensities to within 3.6 percentage points.
 
 We generated one dark dataset per series, so its errors were shared by every difference.
 We simulated the measurement at each delay independently and cycled through the three
 donors at each resolution across replicates.
 
+\filbreak
 \subsubsection{Counting errors in a fixed beamtime}
 \label{sec:errors-counting}
 
@@ -199,7 +217,7 @@ corresponding factors were 1.33, 1.89 and 2.31.
 
 To measure the contribution from errors alone, we computed \Riso{} between a dark
 dataset with the same number of patterns as the dataset at one delay and the pooled dark dataset.
-Across resolutions of 1.5--3.0~\AA, this gave 5.7--6.8\%, 7.3--8.8\% and 8.5--10.4\% for
+Across resolutions of 1.5--3.0~\AA, this gave 4.4--6.6\%, 5.8--8.5\% and 6.8--10.0\% for
 10, 20 and 30 delays, respectively. We added no systematic error between datasets.
 
 \subsection{Scoring}
