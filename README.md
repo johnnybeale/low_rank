@@ -10,8 +10,14 @@ cases where those methods fail, and a toy time-resolved crystallography (Fo−Fo
 ```
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest -q          # 27 tests
+.venv/bin/python -m pytest -q
 ```
+
+For the alternative CKD signal constraint, pass `signal_budget=0.05` to
+`resolve.resolve`. We tuned this value manually on the CarH simulations.
+Omitting this argument retains the original analysis.
+See the [paired CarH and TA comparisons](validation/ckd/README.md) for the
+assumptions, results and reproduction commands.
 
 ## Files
 
