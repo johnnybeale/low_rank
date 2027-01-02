@@ -1,75 +1,166 @@
-"""Error-free runs (b = 30 %, 28 delays) analysed with a relaxed floor test.
+"""repeat the paired uniform Wilson B runs without measurement errors for figure S1"""
 
-The floor test allows each state to dip 2 sigma_A below the floor, with sigma from the residual of the global fit.
-Without measurement errors that residual is only the (small) nonlinearity of |F| and I, so the allowance is ~0.
-Here sigma = max(sigma_fit, eps * RMS(X)) for a scan of eps; eps = 0 is the standard analysis.
-Usage: python3 paper/scripts/errorfree_relaxed.py D  -> paper/planning/errorfree_relaxed/<d>.json
-To repeat the two Figure S1 conditions, set EPS=0,0.05 and TAG=_s1.
-"""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
-from typing import Final
+from importlib import import_module
+from pathlib import Path
+from typing import Final, TypeAlias
 
-os.environ.setdefault("F_ACT", "0.3"); os.environ.setdefault("DARK_START", "1"); os.environ.setdefault("STATE_SET", "states_clean")
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-sys.path[:0] = [os.path.join(ROOT, "pdb_modelling"), ROOT]
-os.chdir(ROOT)
-import numpy as np  # noqa: E402
-from scipy.linalg import expm  # noqa: E402
-import sweep, analyse as an, populations as pop, resolve as rs, lowrank as lr  # noqa: E402,E401
+import numpy as np
+import structlog
+from numpy.typing import NDArray
+from scipy.linalg import expm  # type: ignore[import-untyped]  # SciPy ships without stubs.
 
-EPS = [float(e) for e in os.environ.get("EPS", "0,1e-3,3e-3,1e-2,3e-2").split(",")]
-d = float(sys.argv[1])
-D = sweep.simulate_data(dict(n_delays=28, f=0.3, dmin=d, noise=False), 0)
-hkl, Fs, cell, sg, t, Fd = (D[k] for k in ("hkl", "Fs", "cell", "sg", "t", "Fd"))
-Fd_o, Ft_o = np.abs(Fd), np.abs(D["Ft"])
-Id_o, It_o = Fd_o ** 2, Ft_o ** 2
-k_true = 1 / np.array(sorted([pop.TAU_FORM] + list(pop.LIFETIMES)))
-Kt = np.zeros((6, 6))
-INITIAL_POPULATIONS: Final = np.eye(len(Kt))[0]
-for j in range(5):
-    Kt[j + 1, j], Kt[j, j] = k_true[j], -k_true[j]
-tf = np.logspace(np.log10(t[0]), np.log10(t[-1]), 200)
-Pt = np.array([expm(Kt * x)[:, 0] for x in tf]).T
-Fa = np.abs(Fs)
-dF = Ft_o - Fd_o
-an.SPACING = d / 3
-size = [int(np.ceil(p / an.SPACING / 2) * 2) for p in (cell.a, cell.b, cell.c)]
-m = an.make_masks(size, cell)["cofactor"]
-ph = np.exp(1j * np.angle(Fd))
-rho = np.array([an.to_map(hkl, F, cell, sg, size)[m] for F in Fs])
-inputs = {
-    "fofo": (np.array([an.to_map(hkl, dd * ph, cell, sg, size)[m] for dd in dF]).T, rho[0], 1.2 * rho[0].min(), (rho[1:] - rho[0]).T),
-    "dF": (dF.T, Fd_o, 0.0, (Fa[1:] - Fa[0]).T),
-    "dI": ((It_o - Id_o).T, Id_o, 0.0, (Fa[1:] ** 2 - Fa[0] ** 2).T),
-}
-out = dict(d=d, runs=[])
-for inp, (X, g, floor, A_true) in inputs.items():
-    rms = float(np.sqrt(np.mean(X ** 2)))
-    for eps in EPS:
-        sig = None
-        if eps:
-            ks0 = rs.KineticSpace(X, t, 6, p0=INITIAL_POPULATIONS, max_rows=8000)
-            sig = max(ks0.sigma, eps * rms)
-        r = rs.resolve(
-            X, t, n=6, p0=INITIAL_POPULATIONS, g=g, g_floor=floor, n_random=0,
-            max_rows=8000, seed=0, sigma=sig,
-        )
-        perm, _, _ = lr.match(A_true.T, r["A"].T)
-        order = [j for j in range(6) if j not in list(perm)] + list(perm)
-        K = r["K"][np.ix_(order, order)]
-        k = np.array([K[j + 1, j] for j in range(5)])
-        lg = np.log(np.where(k > 0, k_true / np.where(k > 0, k, 1), np.inf))
-        e = float(min(100 * (np.exp(np.sqrt(np.mean(lg ** 2))) - 1), 1e4))
-        matched_initial = INITIAL_POPULATIONS[order]
-        P = np.array([expm(K * x) @ matched_initial for x in tf]).T
-        mw = float(100 * np.mean(0.5 * np.abs(P - Pt).sum(0)))
-        out["runs"].append(dict(input=inp, eps=eps, sigma=float(r["sigma"]), sigma_rel=float(r["sigma"] / rms),
-                                lifetime_err_pct=e, wrong_state_pct=mw, alpha=float(r.get("alpha", np.nan)),
-                                initial_populations=matched_initial.tolist()))
-        print(d, inp, eps, f"sigma/rms {r['sigma'] / rms:.2e}  e {e:.1f}%  m {mw:.2f}%", flush=True)
-os.makedirs("paper/planning/errorfree_relaxed", exist_ok=True)
-json.dump(out, open(f"paper/planning/errorfree_relaxed/{d:.1f}{os.environ.get('TAG', '')}.json", "w"), indent=1)
+log = structlog.get_logger()
+PAPER: Final = Path(__file__).resolve().parents[1]
+OUTPUT: Final = PAPER / "si" / "uniform_errorfree"
+RMS_FLOORS: Final = (0.0, 0.05)
+RESOLUTIONS: Final = (1.0, 1.5, 2.0, 2.5, 3.0)
+DELAYS: Final = 28
+AVERAGING_DELAYS: Final = 200
+OCCUPANCY: Final = 0.3
+SEED: Final = 0
+MAX_ROWS: Final = 8_000
+MAP_SAMPLING: Final = 3
+MAP_FLOOR_FACTOR: Final = 1.2
+PERCENT: Final = 100.0
+FloatArray: TypeAlias = NDArray[np.float64]
+Signal: TypeAlias = FloatArray | NDArray[np.float32]
+
+
+class InvalidFitError(ValueError):
+    """The pooled lifetime error is undefined for a missing step."""
+
+
+def _pooled_error(matrix: FloatArray, reference_rates: FloatArray) -> float:
+    rates = matrix.diagonal(offset=-1)
+    if np.any(rates <= 0) or not np.isfinite(rates).all():
+        msg = f"Expected a positive finite rate for each simulated step, got {rates}"
+        raise InvalidFitError(msg)
+    log_ratios = np.log(reference_rates / rates)
+    return float(PERCENT * (np.exp(np.sqrt(np.mean(log_ratios**2))) - 1))
+
+
+def _run(resolution: float) -> None:
+    sweep = import_module("sweep")
+    analyse = import_module("analyse")
+    populations = import_module("populations")
+    solver = import_module("resolve")
+    lowrank = import_module("lowrank")
+    settings = {
+        "n_delays": DELAYS,
+        "f": OCCUPANCY,
+        "dmin": resolution,
+        "noise": False,
+        "b_model": "uniform",
+    }
+    data = sweep.simulate_data(settings, SEED)
+    delays = data["t"]
+    reference_rates = 1 / np.array(sorted([populations.TAU_FORM, *populations.LIFETIMES]))
+    states = len(reference_rates) + 1
+    initial = np.eye(states)[0]
+    reference = np.diag(reference_rates, k=-1) - np.diag(np.r_[reference_rates, 0.0])
+    grid = np.logspace(np.log10(delays[0]), np.log10(delays[-1]), AVERAGING_DELAYS)
+    truth = np.array([expm(reference * delay)[:, 0] for delay in grid]).T
+
+    cell = data["cell"]
+    spacing = resolution / MAP_SAMPLING
+    size = [int(np.ceil(side / spacing / 2) * 2) for side in (cell.a, cell.b, cell.c)]
+    mask = analyse.make_masks(size, cell)["cofactor"]
+
+    def masked_map(factors: NDArray[np.complex128]) -> NDArray[np.float32]:
+        density = analyse.to_map(data["hkl"], factors, cell, data["sg"], size)
+        return np.asarray(density[mask], dtype=np.float32)
+
+    # No measurement errors, so use exact amplitudes and intensities throughout.
+    dark = np.abs(data["Fd"])
+    triggered = np.abs(data["Ft"])
+    amplitudes = np.abs(data["Fs"])
+    differences = triggered - dark
+    phase = np.exp(1j * np.angle(data["Fd"]))
+    densities = np.array([masked_map(factors) for factors in data["Fs"]])
+    inputs: dict[str, tuple[Signal, Signal, float, Signal]] = {
+        "fofo": (
+            np.array([masked_map(row * phase) for row in differences]).T,
+            densities[0],
+            MAP_FLOOR_FACTOR * densities[0].min(),
+            (densities[1:] - densities[0]).T,
+        ),
+        "dF": (differences.T, dark, 0.0, (amplitudes[1:] - amplitudes[0]).T),
+        "dI": (
+            (triggered**2 - dark**2).T,
+            dark**2,
+            0.0,
+            (amplitudes[1:] ** 2 - amplitudes[0] ** 2).T,
+        ),
+    }
+    runs: list[dict[str, object]] = []
+    for name, (signal, background, floor, expected) in inputs.items():
+        rms = float(np.sqrt(np.mean(signal**2)))
+        # The standard run estimates sigma from the residuals of the global fit.
+        standard_sigma = 0.0
+        for fraction in RMS_FLOORS:
+            fit = solver.resolve(
+                signal,
+                delays,
+                n=states,
+                p0=initial,
+                g=background,
+                g_floor=floor,
+                n_random=0,
+                max_rows=MAX_ROWS,
+                seed=SEED,
+                sigma=max(standard_sigma, fraction * rms) if fraction else None,
+            )
+            if not fraction:
+                standard_sigma = float(fit["sigma"])
+            permutation, _, _ = lowrank.match(expected.T, fit["A"].T)
+            order = [j for j in range(states) if j not in permutation] + list(permutation)
+            matrix = fit["K"][np.ix_(order, order)]
+            matched_initial = initial[order]
+            trajectory = np.array([expm(matrix * delay) @ matched_initial for delay in grid]).T
+            runs.append(
+                {
+                    "input": name,
+                    "eps": fraction,
+                    "sigma": float(fit["sigma"]),
+                    "sigma_rel": float(fit["sigma"] / rms),
+                    "lifetime_err_pct": _pooled_error(matrix, reference_rates),
+                    "wrong_state_pct": float(
+                        PERCENT * np.mean(0.5 * np.abs(trajectory - truth).sum(0))
+                    ),
+                    "alpha": float(fit["alpha"]),
+                    "initial_populations": matched_initial.tolist(),
+                }
+            )
+            del fit
+
+    result = {
+        "d": resolution,
+        "b_model": data["extra"]["b_model"],
+        "b_parameter": float(data["extra"]["b_parameter"]),
+        "seed": SEED,
+        "occupancy": OCCUPANCY,
+        "delays": DELAYS,
+        "averaging_delays": AVERAGING_DELAYS,
+        "noise": False,
+        "runs": runs,
+    }
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    path = OUTPUT / f"{resolution:.1f}.json"
+    path.write_text(json.dumps(result, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+    log.info("saved paired fits", resolution=resolution, path=str(path))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("resolution", nargs="+", type=float, choices=RESOLUTIONS)
+    args = parser.parse_args()
+    os.environ.update(F_ACT=str(OCCUPANCY), DARK_START="1", STATE_SET="states_clean")
+    sys.path[:0] = [str(PAPER.parent / "pdb_modelling"), str(PAPER.parent)]
+    for limit in args.resolution:
+        _run(limit)

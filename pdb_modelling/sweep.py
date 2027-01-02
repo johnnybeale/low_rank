@@ -22,12 +22,16 @@ descriptors:
 Run:  ../.venv/bin/python sweep.py [delays|activation|resolution ...] [--jobs 4]
 Output: sweeps/scorecard.csv, sweeps/<sweep>.json
 """
+from __future__ import annotations
+
 import argparse
 import csv
 import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+from typing import TypeAlias
 
 os.environ.setdefault("DARK_START", "1")
 os.environ.setdefault("STATE_SET", "states_clean")
@@ -35,6 +39,7 @@ os.environ.setdefault("F_ACT", "1.0")       # only selects pop.OUT; sweeps pass 
 
 import gemmi  # noqa: E402
 import numpy as np  # noqa: E402
+from numpy.typing import NDArray  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -45,6 +50,8 @@ import lowrank as lr  # noqa: E402
 import populations as pop  # noqa: E402
 import resolve as rs  # noqa: E402
 import simulate as sim  # noqa: E402
+from pdb_modelling.wilson import BFactorError, BModel, Calibration, calibration  # noqa: E402
+from pdb_modelling.wilson.settings import BANDS, DONOR_SEED_OFFSET, STATE_SET  # noqa: E402
 
 BASE = dict(n_delays=28, f=0.3, dmin=1.5)
 SWEEPS = {
@@ -57,33 +64,81 @@ SWEEPS = {
 }
 NOISY = {"activation_noisy", "delays_noisy", "resolution_noisy"}
 OUTDIR = os.path.join(HERE, "sweeps")
-_cache = {}
+StateFactors: TypeAlias = tuple[
+    NDArray[np.int64], NDArray[np.complex128], gemmi.UnitCell, gemmi.SpaceGroup
+]
 
 
-def state_sf(dmin):
-    """Complex F (atoms + per-state bulk solvent) of the six cleaned states."""
-    if dmin not in _cache:
-        sim.DMIN = dmin
-        Fs, hkl0 = [], None
-        for s in pop.STATES:
-            st = gemmi.read_structure(os.path.join(HERE, pop.STATE_SET, f"{s}.cif"))
-            st.setup_entities()
-            hkl, fa = sim.f_atoms(st)
-            hkl_m, fm, _ = sim.f_mask(st)
-            assert np.array_equal(hkl, hkl_m)
-            assert hkl0 is None or np.array_equal(hkl, hkl0)
-            hkl0 = hkl
-            Fs.append(fa + fm)
-        st = gemmi.read_structure(os.path.join(HERE, pop.STATE_SET, "dark.cif"))
-        _cache[dmin] = (hkl0, np.array(Fs), st.cell, gemmi.find_spacegroup_by_name(st.spacegroup_hm))
-    return _cache[dmin]
+@lru_cache(maxsize=len(BANDS) * len(BModel))
+def _state_sf(
+    dmin: float, state_set: str, states: tuple[str, ...], treatment: Calibration | None
+) -> StateFactors:
+    if treatment is not None and (state_set != STATE_SET or treatment.resolution != dmin):
+        msg = f"Calibration {treatment} does not apply to {state_set} at {dmin} Å"
+        raise BFactorError(msg)
+    factors = []
+    reference = None
+    for state in states:
+        structure = gemmi.read_structure(os.path.join(HERE, state_set, f"{state}.cif"))
+        structure.setup_entities()
+        model = structure if treatment is None else treatment.apply(structure)
+        indices, atomic = sim.f_atoms(model, resolution=dmin)
+        solvent_indices, solvent, _ = sim.f_mask(structure, resolution=dmin)
+        if reference is None:
+            reference = indices
+            cell = structure.cell
+            group = structure.find_spacegroup()
+        if not np.array_equal(indices, solvent_indices) or not np.array_equal(indices, reference):
+            msg = f"Mismatched Miller indices for {state} at {dmin} Å"
+            raise BFactorError(msg)
+        factors.append(atomic + solvent)
+    if reference is None or group is None:
+        msg = f"Missing states or space group for {state_set}"
+        raise BFactorError(msg)
+    combined = np.stack(factors)
+    reference.setflags(write=False)
+    combined.setflags(write=False)
+    return reference, combined, cell, group
+
+
+def state_sf(dmin: float, *, treatment: Calibration | None = None) -> StateFactors:
+    """Calculate six complex structure factors with a common atomic B treatment.
+
+    Omitting the treatment retains the native, error-free reference. The cache
+    distinguishes both the model and its fitted numerical parameter.
+    """
+    return _state_sf(dmin, pop.STATE_SET, tuple(pop.STATES), treatment)
+
+
+def diffraction_model(
+    dmin: float, *, noise: bool | str, b_model: str | None = None
+) -> tuple[StateFactors, dict[str, str | float]]:
+    """Select a positive model for donor measurements or a matched noiseless control."""
+    if not isinstance(noise, bool) and noise != "donor":
+        msg = f"Expected True, False or 'donor' for noise, got {noise!r}"
+        raise BFactorError(msg)
+    if noise == "donor" or b_model is not None:
+        if noise not in ("donor", False):
+            msg = "Wilson models cannot be mixed with the parametric 9S06 correction"
+            raise BFactorError(msg)
+        model = BModel.UNIFORM if b_model is None else BModel(b_model)
+        treatment = calibration(dmin, model=model)
+        mean = treatment.value
+        if model is BModel.PROPORTIONAL:
+            mean *= em.model_mean_B(STATE_SET)
+        return state_sf(dmin, treatment=treatment), {
+            "b_model": model.value, "b_parameter": treatment.value, "B_mean": mean,
+        }
+    return state_sf(dmin), {}
 
 
 def simulate_data(params, seed=0):
     """Structure factors, kinetics and (optionally noisy) measurements for one experiment.
     params: n_delays, f, dmin, noise = False | True (parametric 9S06 model, PDB-median
     crystal) | "donor" (measured errors of a real PDB dataset at dmin, error_model.DonorErrors;
-    replicate `seed` uses donor seed % 3); optional noise_scale (donor only: every sigma x k)
+    replicate `seed` uses donor seed % 3). b_model selects "uniform" (default for donors)
+    or "proportional"; omit it with noise=False for the original native model.
+    Optional noise_scale (donor only: every sigma x k)
     and noise_scale_dark (the dark's k, default noise_scale; e.g. interleaved collection); optional sys_err (relative
     error in |F| per reflection, drawn independently for every dataset and not included in sigma: systematic
     differences such as scaling, partiality or non-isomorphism; default 0); optional t (the delays in s, instead of
@@ -92,17 +147,17 @@ def simulate_data(params, seed=0):
     Returns a dict; measured arrays (F_obs, I_obs, sigma) only when noisy."""
     n_delays, f, dmin = params["n_delays"], params["f"], params["dmin"]
     noise = params.get("noise", False)
-    hkl, Fs, cell, sg = state_sf(dmin)
+    (hkl, Fs, cell, sg), extra = diffraction_model(
+        dmin, noise=noise, b_model=params.get("b_model")
+    )
     s2 = em.inv_d2(cell, hkl)
-    extra = {}
     if noise == "donor":
-        donor = em.donors_for(dmin)[seed % 3]
-        dB = em.pdb_median_B(dmin) - em.model_mean_B()
-        Fs = Fs * em.donor_scale(hkl, cell, dB)[None, :]
-        extra.update(B_mean=em.pdb_median_B(dmin), donor=donor)
+        donors = em.donors_for(dmin)
+        donor = donors[seed % len(donors)]
+        extra["donor"] = donor
     elif noise:
         cal = em.load_cal()
-        su = em.setup_resolution(Fs[0], hkl, cell, dmin, cal)
+        su = em.setup_resolution(Fs[0], hkl, cell, dmin, cal, state_set=pop.STATE_SET)
         Fs = Fs * su["scale"][None, :]
         extra.update(B_mean=su["B_mean"], c_bg=su["sig_scale"][0], c_eps=su["sig_scale"][1],
                      gamma=su["sig_scale"][2])
@@ -113,7 +168,7 @@ def simulate_data(params, seed=0):
     Fd = Fs[0]
     D = dict(hkl=hkl, Fs=Fs, cell=cell, sg=sg, s2=s2, t=t, Pkin=Pkin, Ft=Ft, Fd=Fd, noise=bool(noise), extra=extra)
     if noise:
-        rng = np.random.default_rng(1000 + seed)
+        rng = np.random.default_rng(seed=DONOR_SEED_OFFSET + seed)
         centric = em.centric_flags(hkl, sg)
         if noise == "donor":
             k_light = params.get("noise_scale", 1.0)
@@ -145,7 +200,7 @@ def simulate_data(params, seed=0):
 def run_point(params, seed=0):
     """One simulated experiment (simulate_data) analysed as Fo-Fo maps, and its scorecard.
     params: n_delays, f, dmin, noise (False | True | "donor", see simulate_data).
-    Truth maps use the same B-shifted structure factors as the data."""
+    Truth maps use the same structure factors as the data."""
     n_delays, f, dmin = params["n_delays"], params["f"], params["dmin"]
     D = simulate_data(params, seed)
     hkl, Fs, cell, sg, t, Pkin, Ft, Fd = (D[k] for k in ("hkl", "Fs", "cell", "sg", "t", "Pkin", "Ft", "Fd"))
@@ -188,7 +243,8 @@ def run_point(params, seed=0):
     eff = [dmap[i] / oracle[i] for i in range(5)]
     steps = ["dark→I1", "I1→I2", "I2→I3", "I3→I4", "I4→I5"]
     return dict(
-        **params, seed=seed, n_reflections=int(len(hkl)), voxels=int(m.sum()),
+        **{k: v for k, v in params.items() if k not in extra},
+        seed=seed, n_reflections=int(len(hkl)), voxels=int(m.sum()),
         life_err_pct=float(100 * (10 ** lerr.max() - 1)), life_worst_step=steps[int(np.argmax(lerr))],
         life_found=tau_found.tolist(), life_true=tau_true.tolist(),
         pop_err=float(np.abs(P_found - Pkin).max()),

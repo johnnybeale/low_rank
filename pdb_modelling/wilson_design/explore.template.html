@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TtCarH · Sampling, noise and beamtime</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f5;color:#182f42;font:15px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:990px;margin:24px auto;background:white;padding:30px 44px;border:1px solid #d8e2e3;border-radius:12px}
+header small{font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#00746a}
+h1{font:600 clamp(24px,4vw,35px)/1.2 Georgia,serif;margin:6px 0 8px}
+h2{font-size:18px;margin:0} p{margin:5px 0 10px;color:#4d6272}
+nav,.filters,.legend,.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+nav{gap:18px;border-bottom:1px solid #dae4e5;margin:14px 0 18px}
+button{cursor:pointer;padding:10px 0;background:none;color:#4a6070;border:0;border-bottom:3px solid transparent;font:600 15px system-ui}
+button[aria-pressed=true]{color:#006b60;border-color:#006b60}
+.filters{margin-bottom:22px}.filters label{flex:1;font-weight:600;font-size:13px;min-width:130px}
+select{display:block;width:100%;font-size:15px;padding:9px;margin-top:4px;border-radius:6px;border:1px solid #bbcbcf;background:white;color:#182f42}
+.row{justify-content:space-between;gap:6px}.row label{font-size:14px;cursor:pointer}input{accent-color:#00746a}
+.legend{font-size:14px;gap:20px}.legend b{font-size:17px;margin-right:5px}
+svg{display:block;width:100%;height:auto;overflow:visible;font-size:14px}svg text{fill:#486173}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{padding:8px 10px;text-align:right;border-bottom:1px solid #dce6e6;white-space:nowrap}
+th{background:#f0f5f4;color:#254357}td:first-child,th:first-child{text-align:left}
+td small{color:#526775;font-size:12px;margin-left:4px}.small,details{font-size:13px;color:#475f71}
+summary{cursor:pointer;font-weight:600;margin:14px 0 8px}details{padding-top:3px}
+@media(max-width:700px){main{margin:0;padding:20px 14px;border:none;border-radius:0}nav{gap:6px 12px}button{font-size:13px}svg{font-size:20px}.filters{gap:9px}.filters label:last-child{flex-basis:100%}td,th{padding:6px 4px}td small{display:block;margin:0}.legend{margin-top:6px}}
+</style>
+<main>
+<header><small>TtCarH &nbsp; / &nbsp; Ten paired seeds</small>
+<h1>Sampling, noise and beamtime</h1>
+<p>Compare the original simulations with the uniform Wilson B model. Each series spans 0.1 ns to 100 ms.</p></header>
+<nav aria-label="Experiment">
+<button id="beam" aria-pressed="true">Three-day beamtime</button>
+<button id="delay" aria-pressed="false">Fixed precision</button>
+<button id="noise" aria-pressed="false">Increased noise</button>
+</nav>
+<div class="filters">
+<label>Resolution limit<select id="limit"></select></label>
+<label id="factorTitle"><span id="factorLabel">Occupancy</span><select id="factor"></select></label>
+<label>Measure<select id="metric"></select></label>
+</div>
+<div class="row"><h2 id="heading"></h2><label><input id="points" type="checkbox"> Show individual seeds</label></div>
+<div class="legend"><span><b style="color:#687383">■</b>Original</span><span><b style="color:#00746a">●</b>Uniform Wilson B</span></div>
+<svg id="plot" viewBox="0 0 852 305" role="img" aria-label="Median and interquartile range over ten seeds"></svg>
+<div class="wrap"><table id="table"></table></div>
+<p class="small" id="note"></p><p class="small" id="context"></p>
+<details><summary>Scoring and experimental design</summary>
+<p>Both models use the same six states, initial populations, donor crystals and random seeds at each resolution. The donor changes between resolutions. Each condition uses ten noise realisations distributed over three donors.</p>
+<p>For three days of beamtime the pooled dark receives 1,296,000 indexed patterns. The other half is divided equally among the delays. We scored lifetimes after matching individual reaction steps. The score is capped at 10,000%, including fits with a missing step. Population error is the mean fraction of triggered molecules assigned to the wrong state over 300 logarithmically spaced delays.</p>
+<p>The other two experiments use 30% occupancy and compare the five decay times sorted from shortest to longest. Their error is capped at 1,000%. Increased noise multiplies all intensity uncertainties, including the dark, at 28 delays. The fixed-precision series uses the original uncertainties at every delay.</p>
+<p>The dashed line marks 10% lifetime error. Error axes are logarithmic. Columns of the table give medians with the interquartile range in brackets. A seed count compares the two B treatments for the same replicate. Ties favour neither model.</p>
+</details>
+</main>
+<script>
+const records=__DATA__;
+const $=name=>document.getElementById(name);
+const tabs=['beam','delay','noise'], models=['original','uniform'], colours=['#687383','#00746a'];
+let mode='beam';
+const measures={5:'Lifetime error',6:'Population error',7:'Peak Rᵢₛₒ / noise baseline'};
+const input={qfofo:'q-weighted difference maps',dF_sigma:'Reciprocal-space ΔF / σ'};
+function choices(id,pairs,value) {
+ const target=$(id);
+ target.innerHTML=pairs.map(([v,name])=>'<option value="'+v+'">'+name+'</option>').join('');
+ target.value=String(value);
+}
+function switchTo(next) {
+ const keepResolution=+$('limit').value||2;
+ const previousFactor=$('factor').value;
+ mode=next;
+ const beam=mode==='beam';
+ for(const tab of tabs)$(tab).setAttribute('aria-pressed',String(tab===mode));
+ const limits=beam?[1.5,2,2.5,3]:[1,1.5,2,2.5,3];
+ choices('limit',limits.map(d=>[d,d.toFixed(1)+' Å']),limits.includes(keepResolution)?keepResolution:1.5);
+ $('factorLabel').textContent=beam?'Occupancy':'Input';
+ if(beam)choices('factor',[5,10,20,30].map(x=>[x,x+'%']),20);
+ else choices('factor',Object.entries(input),input[previousFactor]?previousFactor:'qfofo');
+ choices('metric',beam?Object.entries(measures):[[5,'Decay lifetime error']],5);
+ $('metric').disabled=!beam;
+ draw();
+}
+function stats(rows,k) {
+ const values=rows.sort((a,b)=>a[4]-b[4]).map(r=>r[k]);
+ const ascending=values.slice().sort((a,b)=>a-b);
+ if(values.length!==10||rows.some((r,i)=>r[4]!==i))throw Error('Invalid seed set');
+ const q=p=>{const u=p*9,i=Math.floor(u);return ascending[i]+(u-i)*(ascending[i+1]-ascending[i])};
+ return {values,q1:q(.25),mid:q(.5),q3:q(.75),missing:rows.filter(r=>r[8]==='missing_step').length,
+         starts:rows.filter(r=>r[7]===1).length};
+}
+function draw(){
+ const beam=mode==='beam', noise=mode==='noise', k=+$('metric').value, show=$('points').checked;
+ const isRatio=k===7, life=k===5;
+ const factor=beam?+$('factor').value:$('factor').value;
+ const n=beam?[10,20,30]:noise?[1,2,3,4,6,8]:[6,8,10,14,20,28,40];
+ const selection=records.filter(r=>r[1]===+$('limit').value&&r[2]===factor&&(beam||(noise?r[3]===28:r[6]===1)));
+ const data=models.map(m=>n.map(a=>stats(selection.filter(r=>r[0]===m&&r[noise?6:3]===a),k)));
+ const fmt=v=>isRatio?v.toFixed(3):v.toFixed(v>=100?0:v>=10?1:2)+'%';
+ const xlabel=noise?'Intensity uncertainty multiplier':'Number of delays';
+ const xtick=a=>noise?a+'×':a;
+ const title=life?(beam?'Matched step lifetime error':'Sorted decay lifetime error'):measures[k];
+ $('heading').textContent=title;
+ const values=data.flat().flatMap(s=>show?s.values:[s.q1,s.q3]);
+ const min=isRatio?Math.min(.99,...values)-.01:Math.log10(Math.min(...values)*.72);
+ const max=isRatio?Math.max(1,...values)+.01:Math.log10(Math.max(...values,life?10:0)*1.35);
+ const X=i=>127+i*660/(n.length-1), Y=v=>245-224*((isRatio?v:Math.log10(v))-min)/(max-min);
+ const line=(x,y,u,v,style)=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" '+style+'/>';
+ const label=(x,y,s,align='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+align+'">'+s+'</text>';
+ let svg='', ticks=[];
+ if(isRatio){for(let i=0;i<5;i++)ticks.push(min+(max-min)*i/4)}
+ else for(let t=Math.floor(min);t<=Math.ceil(max);t++)
+   for(const f of max-min>3.6?[1,5]:[1,2,5])ticks.push(10**t*f);
+ let previous=Infinity;
+ for(const t of ticks){
+   const y=Y(t);if(y<19||y>247||previous-y<17)continue;
+   previous=y;
+   svg+=line(82,y,834,y,life&&t===10?'stroke="#345566" stroke-dasharray="4 4"':'stroke="#d6e1e5"');
+   svg+=label(71,y+5,isRatio?t.toFixed(3):Number(t.toPrecision(4))+'%','end');
+ }
+ n.forEach((a,i)=>svg+=label(X(i),269,xtick(a)));
+ svg+=label(456,298,xlabel);
+ data.forEach((group,j)=>{
+   const col=colours[j], x=i=>X(i)+(j?9:-9), style='stroke="'+col+'" stroke-width="1.7"';
+   const path=group.map((s,i)=>x(i)+','+Y(s.mid)).join(' ');
+   svg+='<polyline points="'+path+'" fill="none" stroke="'+col+'" stroke-width="2.3" '+(j?'':'stroke-dasharray="7 4"')+'/>';
+   group.forEach((s,i)=>{
+     const a=x(i), b=Y(s.mid);
+     if(show)s.values.forEach((v,index)=>{
+       svg+='<circle cx="'+(a+(index-4.5)*1.4)+'" cy="'+Y(v)+'" r="3.1" opacity=".54" fill="'+col+'"><title>'+models[j]+' · seed '+index+' · '+fmt(v)+'</title></circle>';
+     });
+     svg+=line(a,Y(s.q1),a,Y(s.q3),style);
+     for(const q of [s.q1,s.q3])svg+=line(a-5,Y(q),a+5,Y(q),style);
+     svg+='<g transform="translate('+a+' '+b+')" fill="'+col+'" stroke="white" stroke-width="1.2"><title>'+models[j]+' · '+fmt(s.mid)+'</title>'+(j?'<circle r="5.7"/>':'<rect x="-5" y="-5" width="10" height="10"/>')+'</g>';
+   });
+ });
+ $('plot').innerHTML=svg;
+ let table='<thead><tr><th>'+(noise?'Noise':'Delays')+'</th><th>Original</th><th>Uniform B</th><th>Uniform '+(isRatio?'higher':'lower')+'</th></tr></thead><tbody>';
+ n.forEach((a,i)=>{
+    table+='<tr><td>'+xtick(a)+'</td>';
+    for(const group of data){
+      const s=group[i];
+      table+='<td><b>'+fmt(s.mid)+(beam&&life&&s.missing>=5?'†':'')+'</b> <small>('+fmt(s.q1)+'–'+fmt(s.q3)+')</small></td>';
+    }
+    const wins=data[1][i].values.filter((v,t)=>isRatio?v>data[0][i].values[t]:v<data[0][i].values[t]).length;
+    table+='<td>'+wins+'/10</td></tr>';
+ });
+ $('table').innerHTML=table+'</tbody>';
+ $('note').textContent='Medians and interquartile ranges over ten matched seeds. '+(beam&&life?'† At least five replicates lacked a positive rate for a simulated step.':'');
+ $('context').textContent=beam?(isRatio?'The ratio compares the largest observed light–dark difference to a matched noise-only measurement. A ratio near one indicates little separation from noise.':'The light datasets receive 129,600, 64,800 or 43,200 indexed patterns per delay, respectively.'):(noise?'All measurements use 28 delays and 30% occupancy.':'With six delays, five exponentials and a constant can interpolate the data. The initial grid was retained in '+data[0][0].starts+' original and '+data[1][0].starts+' uniform-B fits out of ten.');
+}
+for(const id of tabs)$(id).onclick=()=>switchTo(id);
+for(const id of ['limit','factor','metric','points'])$(id).onchange=draw;
+switchTo('beam');
+</script>
+</html>

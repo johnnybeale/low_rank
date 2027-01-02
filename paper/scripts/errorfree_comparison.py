@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from csv import DictReader
+import json
 from math import isclose, isfinite
 from pathlib import Path
 from typing import Final, TypeAlias
@@ -12,7 +12,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import NullLocator
 
 PAPER: Final = Path(__file__).resolve().parents[1]
-SWEEP: Final = PAPER / "planning" / "errorfree_relaxed" / "summary.csv"
+SWEEP: Final = PAPER / "si" / "uniform_errorfree"
 FIGURE: Final = PAPER / "figures" / "sup-error-free-dtypes.pdf"
 RESOLUTIONS: Final = (1.0, 1.5, 2.0, 2.5, 3.0)
 FLOORS: Final = (0.0, 0.05)
@@ -37,14 +37,22 @@ class InvalidSweepError(ValueError):
 
 
 def _paired_errors(source: Path) -> Errors:
-    # The separate Prism baseline used a different population averaging grid.
     results: Errors = {}
-    with source.open(encoding="utf-8", newline="") as stream:
-        for row in DictReader(stream):
+    for resolution in RESOLUTIONS:
+        path = source / f"{resolution:.1f}.json"
+        series = json.loads(path.read_text(encoding="utf-8"))
+        if (
+            series["b_model"] != "uniform"
+            or not isclose(series["d"], resolution)
+            or not isfinite(series["b_parameter"])
+            or series["b_parameter"] <= 0
+            or series["seed"] != 0
+        ):
+            msg = f"Unexpected Wilson simulation in {path}"
+            raise InvalidSweepError(msg)
+        for row in series["runs"]:
             floor = float(row["eps"])
-            if floor not in FLOORS:
-                continue
-            key = (row["input"], float(row["d"]), floor)
+            key = (row["input"], resolution, floor)
             errors = {name: float(row[name]) for name, *_ in METRICS}
             if key in results or any(
                 not isfinite(value) or value <= 0 for value in errors.values()

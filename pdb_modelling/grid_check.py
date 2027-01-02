@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Occupancy, number of delays and data quality: TtCarH grids with donor errors.
 
-Same simulation and analysis as inputs_check.py (PDB-median crystal at d with the measured
+Same simulation and analysis as inputs_check.py (Wilson model at d with the measured
 errors of real PDB datasets; seed k uses donor k % 3), but only the two inputs that work
 with realistic errors: q-weighted FoFo maps and dF / sigma. Grids (defaults f = 0.3,
 28 delays, noise level k = 1):
@@ -21,9 +21,11 @@ data quality: Riso light vs dark (signal), Riso dark vs dark (noise only), total
 Run:  python grid_check.py [--grid beamtime] --list   points (array index -> parameters)
       python grid_check.py --job N                 one point, all its seeds (SLURM array)
       python grid_check.py --job N --seeds 0       quick test
-Output: $GRID_OUT/<point>/<seed>.json (default grid_check/), resumable: a rerun skips finished
+Output: $GRID_OUT/$CARH_B_MODEL/<point>/<seed>.json (default grid_check/uniform). A rerun skips finished
 seeds and redoes only inputs that are missing or failed.
 """
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -39,8 +41,8 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 
 import inputs_check as ic  # noqa: E402
 
-OUT = os.environ.get("GRID_OUT", os.path.join(HERE, "grid_check"))
-RES = [1.0, 1.5, 2.0, 2.5, 3.0]
+OUT = os.path.join(os.environ.get("GRID_OUT", os.path.join(HERE, "grid_check")), ic.B_MODEL.value)
+RES = ic.RES
 OCC = [0.05, 0.10, 0.15, 0.20, 0.30, 0.50, 0.75, 1.00]
 DELAYS = [6, 8, 10, 14, 20, 28, 40]
 NOISE = [0.5, 1, 2, 3, 4, 6, 8]
@@ -99,10 +101,12 @@ def run_seed(p, seed):
     t0 = time.time()
     noisy = seed >= 0
     D = sweep.simulate_data(dict(n_delays=p["n"], f=p["f"], dmin=p["d"], noise="donor" if noisy else False,
-                                 noise_scale=p["k"], noise_scale_dark=p.get("kd", p["k"])), max(seed, 0))
+                                 noise_scale=p["k"], noise_scale_dark=p.get("kd", p["k"]),
+                                 b_model=ic.B_MODEL.value), max(seed, 0))
     res = dict(point=key(p), d=p["d"], f=p["f"], n_delays=p["n"], noise_scale=p["k"] if noisy else 0.0,
                noise_scale_dark=p.get("kd", p["k"]) if noisy else 0.0, budget=p.get("b"),
-               seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=int(len(D["hkl"])),
+               seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=len(D["hkl"]),
+               b_model=D["extra"]["b_model"], b_parameter=D["extra"]["b_parameter"],
                quality=ic.data_quality(D), inputs={k: v for k, v in (old or {}).get("inputs", {}).items()
                                                    if k not in todo})
     ic.analyse_inputs(D, p["d"], max(seed, 0), res, lambda lab: lab in todo)

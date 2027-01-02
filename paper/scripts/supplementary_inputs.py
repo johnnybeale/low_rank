@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, TypeAlias
+from zipfile import ZipFile
 
 import matplotlib as mpl
 import numpy as np
@@ -19,11 +21,13 @@ if TYPE_CHECKING:
 FloatArray: TypeAlias = NDArray[np.float64]
 Condition: TypeAlias = tuple[str, float]
 PAPER: Final = Path(__file__).resolve().parents[1]
-RUNS: Final = PAPER.parent / "ra_si_runs" / "results"
+RUNS: Final = PAPER.parent / "pdb_modelling" / "wilson_kinetics" / "replicates.zip"
+MODEL: Final = "uniform"
+OCCUPANCY: Final = 0.30
 # The repository PDF follows the order of inputs in Section 3.2.
 INPUTS: Final = ("fofo", "dF", "dI", "qfofo", "dF_sigma", "dI_sigma")
 RESOLUTIONS: Final = (1.0, 1.5, 2.0, 2.5, 3.0)
-# All conditions with variable transition sets, plus a matched map comparison.
+# The two variable transition sets, a high-resolution control and a matched map comparison.
 SELECTED: Final = (("dI", 1.0), ("dI", 2.5), ("dI", 3.0), ("qfofo", 3.0))
 INPUT_LABELS: Final = {"dI": r"$\Delta I$", "qfofo": r"$qF_{\mathrm{o}}$–$F_{\mathrm{o}}$"}
 TITLES: Final = ("(a)  Population", "(b)  Lifetime error (%)", "(c)  Transitions")
@@ -35,8 +39,13 @@ RATE_CUTOFF: Final = 0.05  # Fraction of the slowest decay rate, Appendix B.2.
 TOLERANCE: Final = 10  # Per cent
 ERROR_LIMIT: Final = 50  # Per cent
 DISPLAY_MARGIN: Final = 5  # Leave space for off-scale markers.
+MISSING_OFFSET: Final = 8  # Separate crosses from upward triangles.
 INK: Final = "#172e42"
 RULE: Final = "#bbc7cf"
+
+
+class InvalidFitError(ValueError):
+    """An archived fit is incomplete or belongs to a different experiment."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -73,19 +82,27 @@ SELECTED_PAGE: Final = _Layout(
 def _read_runs(input_name: str, resolution: float) -> dict[str, FloatArray]:
     keys = ("t", "P", "Pkin", "K", "tau", "tau_true")
     arrays: dict[str, list[FloatArray]] = {key: [] for key in keys}
-    for seed in range(REPLICATES):
-        path = RUNS / f"{input_name}_{resolution:.1f}_{seed}.npz"
-        with np.load(path, allow_pickle=False) as run:
-            if run["failed"] or run["P"].shape != (len(STATES), DELAYS):
-                msg = f"Missing or incomplete population fit in {path}"
-                raise ValueError(msg)
-            for key, values in arrays.items():
-                values.append(np.asarray(run[key], dtype=np.float64))
+    with ZipFile(RUNS) as archive:
+        for seed in range(REPLICATES):
+            path = f"runs/{MODEL}/b30/{input_name}_{resolution:.1f}_{seed}.npz"
+            with np.load(BytesIO(archive.read(path)), allow_pickle=False) as run:
+                if (
+                    run["failed"]
+                    or run["P"].shape != (len(STATES), DELAYS)
+                    or run["b_model"].item() != MODEL
+                    or run["seed"].item() != seed
+                    or not np.isclose(run["occupancy"], OCCUPANCY)
+                    or not np.isclose(run["resolution"], resolution)
+                ):
+                    msg = f"Incomplete or mismatched population fit in {path}"
+                    raise InvalidFitError(msg)
+                for key, values in arrays.items():
+                    values.append(np.asarray(run[key], dtype=np.float64))
     data = {key: np.stack(values) for key, values in arrays.items()}
     for key in ("t", "Pkin", "tau_true"):
         if not np.all(data[key] == data[key][0]):
             msg = f"Inconsistent {key} across replicates for {input_name}, {resolution} Å"
-            raise ValueError(msg)
+            raise InvalidFitError(msg)
     return data
 
 
@@ -137,10 +154,12 @@ def _lifetime_errors(ax: Axes, data: dict[str, FloatArray]) -> None:
             color="#b2521b",
             linewidths=0,
         )
+    # Keep missing steps distinct from adjacent off-scale lifetimes at the same step.
     missing = rates <= 0
+    missing_height = ERROR_LIMIT + MISSING_OFFSET
     ax.scatter(
         positions[missing],
-        np.full(missing.sum(), ERROR_LIMIT),
+        np.full(missing.sum(), missing_height),
         marker="x",
         color="#a40035",
         s=8,
@@ -150,7 +169,7 @@ def _lifetime_errors(ax: Axes, data: dict[str, FloatArray]) -> None:
     ax.set(
         xlim=(0.5, len(STATES) - 0.5),
         xticks=steps,
-        ylim=(-limit, limit),
+        ylim=(-limit, missing_height + DISPLAY_MARGIN),
         yticks=[-ERROR_LIMIT, 0, ERROR_LIMIT],
     )
 

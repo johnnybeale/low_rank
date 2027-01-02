@@ -275,7 +275,8 @@ to each step (1~ns to 5.48~ms). At each delay, we averaged the structure factors
 calculated from the atomic models of the individual states according to their
 populations, including the contribution of the untriggered molecules. We modelled
 measurement errors using uncertainties from deposited diffraction datasets of comparable
-resolution.
+resolution. At each resolution, we assigned the same isotropic \(B\) factor to all
+atoms in all six structures (Appendix~\ref{sec:errors-pdb}).
 
 \subsection{Constrained kinetic decomposition: a first-choice low-rank method}
 \label{sec:methods-ckd}
@@ -504,9 +505,10 @@ for \gls{ckd}, with and without simulated measurement errors:
         over delays. (\textit{a}, \textit{c}) Unweighted inputs: \FoFo{} maps, \(\Delta F\)
         and \(\Delta I\). (\textit{b}, \textit{d}) Weighted inputs: \qFoFo{} maps,
         \(\Delta F/\sigma\) and \(\Delta I/\sigma\). Points show the median across replicates,
-        with the interquartile range. In (\textit{a}), seven fits to \(\Delta I\) failed
-        and one gave a lifetime error above 1,000\%. We assigned all eight an error of
-        1,000\% before calculating the medians and quartiles. Dotted lines mark 10\% error.}
+        with the interquartile range. In (\textit{a}), four fits to \(\Delta I\) failed
+        to recover a positive rate constant for at least one step. We assigned all four
+        an error of 1,000\% before calculating the medians and quartiles.
+        Dotted lines mark 10\% error.}
     \label{fig:inputs}
 \end{figure}
 
@@ -528,20 +530,21 @@ We compared the six inputs in terms of the pooled lifetime error
 [Fig.~\ref{fig:inputs}(\textit{a}, \textit{b})] and the fraction of molecules assigned to
 the wrong state [Fig.~\ref{fig:inputs}(\textit{c}, \textit{d})]. Supplementary
 Fig.~\ref{fig:si-steps} shows the recovered populations, lifetimes and transitions
-for selected examples. At all five resolutions, unweighted
+for selected examples. At the three highest resolutions, unweighted
 \FoFo{} maps gave lower median lifetime and population errors than either
 reciprocal-space input
 [Fig.~\ref{fig:inputs}(\textit{a}, \textit{c})]. One possible explanation is that the Fourier
 transform spreads errors across the unit cell, whereas the structural changes are concentrated
 near the cofactor. Restricting the analysis to that region may therefore improve the fit.
 
-Error-based weighting reduced the errors in the kinetic fits for all three inputs
+\filbreak
+Error-based weighting generally reduced the errors in the kinetic fits for all three inputs
 [Fig.~\ref{fig:inputs}(\textit{b}, \textit{d})] and narrowed the gap between the real-
 and reciprocal-space analyses. Neither \qFoFo{} maps nor \(\Delta F/\sigma\)
 consistently outperformed the other across the five resolutions. At lower occupancies or with larger
-measurement errors, \(\Delta F/\sigma\) gave smaller median errors in the fitted decay
-lifetimes at 1.0~\AA{}, whereas \qFoFo{} maps generally gave smaller errors at
-1.5--2.5~\AA{} (Supplementary Table~\ref{tab:input-robustness}).
+measurement errors, \(q\)-weighted difference maps gave smaller median errors in the
+fitted decay lifetimes at 1.0~\AA{}, whereas \(\Delta F/\sigma\) generally gave smaller
+errors at 2.5~\AA{} (Supplementary Table~\ref{tab:input-robustness}).
 We used \qFoFo{} maps for the remaining tests.
 
 \begin{figure}[t]
@@ -556,9 +559,9 @@ We used \qFoFo{} maps for the remaining tests.
         Points show the median of ten replicates, with the interquartile range.
         Both panels mark the 10\% error threshold.
         (\textit{c}, \textit{d}) Recovered (solid) and true (dashed) populations for two
-        example fits. In (\textit{c}), the lifetime error is 12\% (2.5~\AA, eight delays,
+        example fits. In (\textit{c}), the lifetime error is 21\% (2.5~\AA, eight delays,
         \(b = 30\%\)) and 2\% of molecules are assigned to the wrong state. In (\textit{d}),
-        the lifetime error is 173\% (3.0~\AA, 28 delays, \(b = 5\%\)) and 16\% of molecules
+        the lifetime error is 560\% (3.0~\AA, 28 delays, \(b = 5\%\)) and 30\% of molecules
         are assigned to the wrong state.
         In (\textit{a}, \textit{b}) we compared the fitted and true decay lifetimes in
         order of increasing duration, whereas in (\textit{c}, \textit{d}) we compared
@@ -566,17 +569,15 @@ We used \qFoFo{} maps for the remaining tests.
     \label{fig:occ-delays}
 \end{figure}
 
-% NOTE for TJ and Astra: B-factor scaling review deferred. See Resolution audit/resolution-audit.pdf
-% in the project notes. The additive shift gives negative effective B factors at 1.0 and
-% 1.5~\AA{}. Validate the scaling before revisiting the resolution and weighting results,
-% occupancy thresholds and three-day beamtime simulations.
+\planned{Manual review of resolution and map weighting.}
 Interestingly, we did not always recover the kinetics more accurately at higher
-resolution. Over a range of occupancies, we obtained larger lifetime errors with
-\(q\)-weighted maps at 1.0~\AA{} than at 1.5~\AA{} [Fig.~\ref{fig:occ-delays}(\textit{a})].
-The choice of weighting scheme appears to contribute to this effect. At 30\% occupancy,
+resolution. At occupancies of 5--20\%, the median lifetime error with \(q\)-weighted
+maps decreased as the resolution improved from 3.0 to 1.0~\AA{}. At 30 and 50\%
+occupancy, however, the median error was slightly larger at 1.0~\AA{} than at
+1.5~\AA{} [Fig.~\ref{fig:occ-delays}(\textit{a})]. At 30\% occupancy,
 weighting the amplitude differences by \(1/\sigma\) in place of \(q\) before calculating
-the maps more than halved the median lifetime error at 1.0~\AA{}, but made little
-difference at 1.5~\AA{} (Supplementary Table~\ref{tab:map-weights}).
+the maps made little difference at either resolution
+(Supplementary Table~\ref{tab:map-weights}).
 
 \filbreak
 \subsection{How should we spend the data budget:
@@ -625,8 +626,8 @@ median errors.
         spaced logarithmically from 0.1~ns to 0.1~s. We tested the six-delay scheme only
         at fixed measurement precision per delay [Fig.~\ref{fig:occ-delays}(\textit{b})].
         (\textit{b}) Pooled lifetime error versus a measure of signal relative to noise
-        in the three-day experiments. For each resolution and occupancy, the points
-        correspond to 10, 20 and 30 delays from right to left.
+        in the three-day experiments. For each resolution and occupancy shown (20 and
+        30\%), the points correspond to 10, 20 and 30 delays from right to left.
         The horizontal axis shows the peak light--dark \Riso{} across delays
         (\Fa{trig} versus \Fa{ref}), divided by the \Riso{} expected from measurement errors
         alone for a single delay versus the pooled dark. A ratio near one indicates that the
@@ -646,8 +647,9 @@ depended on the number of indexed patterns in each dataset (Appendix~\ref{sec:er
 Although the \gls{snr} at each delay decreased as we sampled more delays, our estimates
 of the lifetimes generally improved [Fig.~\ref{fig:riso-fit}(\textit{b})]. At occupancies
 of 20 and 30\%, distributing the available diffraction patterns over 30 delays instead
-of 10 reduced the median lifetime error at every resolution tested. At 2.5~\AA{}, however,
-20 delays gave the smallest median error at both occupancies [Fig.~\ref{fig:decision}].
+of 10 reduced the median lifetime error at every resolution tested. At 1.5~\AA{}, however,
+20 delays gave the smallest median error at both occupancies, as they did at 2.5~\AA{}
+and 20\% occupancy [Fig.~\ref{fig:decision}].
 At lower occupancies, the benefits of denser sampling were less consistent.
 For a fixed amount of beamtime, we therefore expect an optimum number of time points.
 The number of indexed patterns we need at each time point to recover the lifetimes to
@@ -677,37 +679,37 @@ reasonable starting point.
 In our simulated three-day \carh{} experiment, the accuracy with which we recovered
 the lifetimes of the five reaction steps depended strongly on the fraction of
 molecules triggered. At 2.0~\AA{} with 30 delays, we obtained a median pooled lifetime
-error of 8.5\% at 20\% occupancy. Halving the occupancy increased this error to 53\%
+error of 4.8\% at 20\% occupancy. Halving the occupancy increased this error to 29\%
 [Fig.~\ref{fig:decision}(\textit{c})]. At 5\% occupancy, the median error exceeded
-80\% for every resolution and sampling scheme we tested (Fig.~\ref{fig:decision}).
+30\% for every resolution and sampling scheme we tested (Fig.~\ref{fig:decision}).
 
 The occupancy required to reach a given accuracy also depended on the resolution.
-At 1.5~\AA{} and 20\% occupancy, all three sampling schemes gave median lifetime
-errors below 10\%. At 2.5~\AA{}, we needed 30\% occupancy and 20 or 30 delays to
-bring the error close to 10\%. At 3.0~\AA{}, the smallest median error we obtained
-was 17\%, with 30 delays and 30\% occupancy.
+At 1.5~\AA{}, 20 or 30 delays gave median lifetime errors below 10\% at 10\% occupancy.
+At 20\% occupancy, all three sampling schemes did so. At 2.5~\AA{}, we needed 30\%
+occupancy and 20 or 30 delays to bring the error below 10\%. At 3.0~\AA{}, the
+smallest median error we obtained was 12\%, with 30 delays and 30\% occupancy.
 
 We also examined how accurately we could recover the decay lifetimes irrespective
 of their assignment to individual reaction steps (Appendix~\ref{sec:scoring}).
 In a separate series of simulations with 28 delays and fixed measurement precision
 per delay [Fig.~\ref{fig:occ-delays}(\textit{a})], the lowest occupancies at which
-the median error fell below 10\% were 10\% at 1.5 and 2.0~\AA{}, 15\% at 1.0 and
+the median error fell below 10\% were 5\% at 1.0 and 1.5~\AA{}, 10\% at 2.0~\AA{}, 15\% at
 2.5~\AA{}, and 20\% at 3.0~\AA{}.
 
 Even when individual rate constants were poorly determined, we could often follow
 the rise and decay of the intermediate populations. For example, in the three-day
 experiment at 2.0~\AA{} with 30 delays and 10\% occupancy, the median pooled lifetime
-error was 53\%. Yet when we averaged the fraction of triggered molecules assigned to
-the wrong state over the delays, the median across replicates was only 7\%
+error was 29\%. Yet when we averaged the fraction of triggered molecules assigned to
+the wrong state over the delays, the median across replicates was only 4\%
 (Appendix~\ref{sec:scoring}).
 
 An average over all delays can, however, obscure errors in the population of a
 particular intermediate. In Fig.~\ref{fig:occ-delays}(\textit{c}), the recovered
 populations closely follow the true values throughout the reaction. The pooled
-lifetime error was 12\% and we assigned only 2\% of the triggered molecules to the
-wrong state. In Fig.~\ref{fig:occ-delays}(\textit{d}), these errors rose to 173\%
-and 16\%, respectively. We overestimated the lifetime of I3 by a factor of eight
-and recovered only half the true peak population of I4.
+lifetime error was 21\% and we assigned only 2\% of the triggered molecules to the
+wrong state. In Fig.~\ref{fig:occ-delays}(\textit{d}), these errors rose to 560\%
+and 30\%, respectively. We recovered a lifetime for I3 of about one thirteenth
+of its true value and overestimated the peak population of I4 by 25\%.
 
 We simulated structurally distinct intermediates with widely separated lifetimes.
 We also supplied the true number of states, the initial populations and the dark map
@@ -802,7 +804,7 @@ under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
 \begin{table}[h]
     \tbl{%
         \Gls{pdb} datasets used to model measurement errors at each target resolution \(d\).
-        \(d_{\mathrm{dep}}\) is the deposited resolution limit. The table gives the overall
+        \(d_{\mathrm{dep}}\) is the deposited resolution limit. The table gives the reported overall
         and outer-shell values of \(\langle I/\sigma\rangle\), the mean atomic \(B\) factor
         \(\langle B\rangle\) (unavailable for 2VHA) and the percentage of negative
         intensities.}{%
@@ -864,8 +866,8 @@ under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
 \clearpage
 \subsection*{Effect of occupancy and measurement error on the choice of input}
 
-% ra_quality_grid/results, 28 delays, seeds 0--9. These runs store the sorted
-% decay lifetimes, not the rate constants for the individual steps.
+% Uniform model, 28 delays, seeds 0--9. See pdb_modelling/wilson_kinetics/medians.csv
+% (decay_error_pct) and pdb_modelling/wilson_design/grid_medians.csv.
 \begin{table}[h]
     \setlength{\tabcolsep}{3pt}
     \tbl{Median pooled error (\%) in the fitted decay lifetimes for \carh{} at 28 delays.
@@ -879,20 +881,20 @@ under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
               & \multicolumn{5}{c}{\(\nu\) at \(b = 30\%\)} \\
             \(d\) (\AA) & Input & 5 & 10 & 15 & 20 & 2 & 3 & 4 & 6 & 8 \\
             \midrule
-            1.0 & \qFoFo{}           & 49.18 & 16.69 & 7.32 & 4.40 & 4.94 & 8.55 & 10.91 & 18.94 & 25.89 \\
-                & \(\Delta F/\sigma\) & 8.60 & 1.68 & 0.83 & 0.87 & 1.32 & 2.47 & 4.86 & 11.91 & 21.80 \\
+            1.0 & \qFoFo{}           & 2.39 & 0.71 & 0.37 & 0.48 & 0.89 & 1.00 & 1.66 & 3.31 & 4.87 \\
+                & \(\Delta F/\sigma\) & 3.15 & 0.71 & 0.45 & 0.81 & 1.77 & 1.83 & 2.26 & 5.65 & 10.34 \\
             \midrule
-            1.5 & \qFoFo{}           & 12.35 & 3.75 & 1.53 & 0.92 & 1.39 & 3.04 & 4.78 & 10.16 & 23.73 \\
-                & \(\Delta F/\sigma\) & 13.86 & 3.09 & 1.61 & 1.09 & 1.52 & 3.19 & 6.43 & 14.00 & 25.73 \\
+            1.5 & \qFoFo{}           & 8.79 & 1.86 & 0.79 & 0.79 & 1.10 & 1.53 & 2.95 & 5.69 & 12.14 \\
+                & \(\Delta F/\sigma\) & 7.11 & 1.80 & 0.87 & 0.68 & 0.79 & 1.89 & 4.25 & 9.37 & 18.02 \\
             \midrule
-            2.0 & \qFoFo{}           & 51.16 & 5.48 & 3.00 & 2.25 & 1.88 & 3.60 & 5.06 & 12.67 & 29.56 \\
-                & \(\Delta F/\sigma\) & 48.31 & 5.89 & 2.84 & 2.18 & 3.23 & 6.49 & 11.40 & 26.74 & 39.80 \\
+            2.0 & \qFoFo{}           & 34.55 & 5.03 & 2.14 & 1.84 & 2.02 & 3.79 & 6.59 & 12.05 & 27.61 \\
+                & \(\Delta F/\sigma\) & 22.97 & 6.08 & 2.32 & 1.77 & 2.59 & 3.65 & 6.37 & 15.66 & 29.16 \\
             \midrule
-            2.5 & \qFoFo{}           & 70.43 & 13.38 & 6.44 & 3.68 & 5.16 & 10.42 & 20.04 & 54.95 & 91.48 \\
-                & \(\Delta F/\sigma\) & 112.89 & 14.86 & 7.76 & 3.86 & 6.59 & 15.41 & 23.34 & 42.21 & 149.27 \\
+            2.5 & \qFoFo{}           & 58.94 & 14.90 & 4.58 & 4.13 & 5.09 & 9.81 & 17.94 & 64.14 & 85.99 \\
+                & \(\Delta F/\sigma\) & 35.86 & 8.26 & 4.58 & 2.26 & 3.40 & 6.55 & 14.07 & 33.10 & 63.23 \\
             \midrule
-            3.0 & \qFoFo{}           & 221.85 & 61.49 & 17.81 & 8.27 & 13.54 & 27.16 & 40.59 & 231.63 & 263.50 \\
-                & \(\Delta F/\sigma\) & 179.05 & 46.32 & 20.43 & 10.03 & 12.94 & 32.45 & 130.09 & 276.66 & 172.23 \\
+            3.0 & \qFoFo{}           & 251.57 & 33.12 & 11.56 & 7.10 & 11.26 & 20.43 & 32.16 & 84.23 & 152.51 \\
+                & \(\Delta F/\sigma\) & 141.97 & 30.03 & 9.52 & 7.41 & 8.88 & 39.78 & 86.48 & 137.94 & \(>1000\) \\
             \bottomrule
         \end{tabular*}}
     \label{tab:input-robustness}
@@ -900,7 +902,7 @@ under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
 
 \subsection*{Weighting of difference maps at high resolution}
 
-% paper/planning/anomaly_1A/results.csv, err_q and err_invsigma, seeds 0--9.
+% pdb_modelling/wilson_kinetics/medians.csv, uniform, qfofo and invsigma, step_error_pct.
 \begin{table}[h]
     \tbl{Pooled lifetime error (\%) for \FoFo{} maps calculated from the same amplitude
         differences with two weighting schemes at \(b = 30\%\) and 28 delays.
@@ -911,8 +913,8 @@ under accession codes 9S06, 9S08, 9S09, 9S0A, 9S0B and 9S0J.
             \toprule
             Resolution (\AA) & \(q\) weighting & \(1/\sigma\) weighting \\
             \midrule
-            1.0 & 1.86 (1.03--2.33) & 0.79 (0.62--0.93) \\
-            1.5 & 0.65 (0.43--0.79) & 0.65 (0.54--0.86) \\
+            1.0 & 1.00 (0.77--1.22) & 1.09 (0.80--1.41) \\
+            1.5 & 0.77 (0.73--1.08) & 0.79 (0.74--1.04) \\
             \bottomrule
         \end{tabular*}}
     \label{tab:map-weights}
@@ -932,10 +934,10 @@ was one.
 \clearpage
 \subsection*{Recovery of individual reaction steps}
 We tested six inputs at five resolutions with 30\% occupancy and 28 delays.
-In 27 of these 30 combinations, all ten replicates recovered exactly the five
-transitions of the simulated \carh{} scheme. The three exceptions
-all involved unweighted intensity differences. At 1.0, 2.5 and 3.0~\AA{}, the scheme was
-recovered in 7/10, 8/10 and 7/10 replicates, respectively (Fig.~\ref{fig:si-steps}).
+In 28 of these 30 combinations, all ten replicates recovered exactly the five
+transitions of the simulated \carh{} scheme. The two exceptions involved unweighted
+intensity differences at 2.5 and 3.0~\AA{}, where we recovered the scheme in 8/10
+replicates at each resolution (Fig.~\ref{fig:si-steps}).
 \par
 
 \begin{figure}[!h]
@@ -953,8 +955,9 @@ recovered in 7/10, 8/10 and 7/10 replicates, respectively (Fig.~\ref{fig:si-step
         (\textit{c}) Number of replicates in which each transition was recovered,
         from the state on the left to the state above the column. We counted rate
         constants greater than 5\% of the slowest fitted decay rate (Appendix~\ref{sec:ckd}).
-        Blank cells denote zero. In one fit to \(\Delta I\) at 3.0~\AA{}, the last two
-        rates in the simulated chain were positive but below this threshold.
+        Blank cells denote zero. In both fits to \(\Delta I\) at 2.5~\AA{} that did not
+        recover the simulated scheme, the last two rates in the chain were positive
+        but below this threshold.
         The complete plots for all 30 combinations are available in the repository
         (\path{paper/figures/sup-inputs.pdf}), with one page per input in the order
         listed in Section~\ref{sec:res-inputs}.}

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resolution and kinetic recovery in TtCarH</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7f6;color:#142e3d;font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:28px auto;padding:32px 44px;background:#fff;border:1px solid #dbe2e3;border-radius:12px}
+h1{font:600 clamp(24px,4vw,36px)/1.2 Georgia,serif;letter-spacing:-.6px;margin:6px 0 8px}h2{font-size:18px;line-height:1.3;margin:0}
+p{margin:6px 0;color:#4d6472}.kicker{font-size:12px;color:#00736b;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+.controls,.key,.outcome{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.controls{padding:16px 0;margin:18px 0 24px;border-block:1px solid #dae3e4}
+label{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:4px;flex:1}label:last-child{flex:0 0 142px}
+select{padding:9px;color:#1a3949;font-size:15px;border-radius:6px;border:1px solid #bdcccf;background:#fff;min-width:120px;width:100%}
+.key{font-size:14px;gap:18px;margin-top:12px}.key b{display:inline-block;vertical-align:middle;font-size:18px;margin-right:5px}
+.outcome{display:grid;grid-template-columns:1fr auto}.outcome label{flex-direction:row;align-items:center}input{accent-color:#00746a}
+svg{width:100%;height:auto;display:block;margin-top:6px;font-size:14px;overflow:visible}svg text{fill:#4a6470}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid #dce5e7}th{font-weight:600;background:#f4f7f8}td:first-child,th:first-child{text-align:left}
+td small{display:inline-block;font-weight:400;color:#536d79;font-size:12px;margin-left:5px}.wrap{overflow-x:auto;margin-top:18px}
+.legend{color:#455d68;font-size:13px;margin-top:12px}summary{cursor:pointer;font-weight:600;padding:8px 0}details{margin-top:12px}
+a{color:#006962}button{font:inherit;color:#00736b;background:none;border:0;cursor:pointer;padding:4px 0}
+@media(max-width:700px){main{padding:20px 15px;margin:0;border:0;border-radius:0}label{flex-basis:100%}.outcome{grid-template-columns:1fr}.key{gap:10px;font-size:13px}.wrap{font-size:13px}td small{display:block;margin:0}th,td{padding:7px 5px}svg{font-size:20px}.controls{gap:8px;margin-top:10px}}
+</style>
+<main>
+<header><div class="kicker">TtCarH &nbsp; / &nbsp; 28 delays &nbsp; / &nbsp; 10 paired seeds</div>
+<h1>Resolution and kinetic recovery</h1>
+<p>Compare the two positive B models with the archived simulations. Smaller errors indicate better recovery.</p></header>
+<div class="controls">
+<label>Input<select id="method">
+<option value="qfofo">q-weighted difference maps</option>
+<option value="dF_sigma">ΔF / σ in reciprocal space</option>
+<option value="dI_sigma">ΔI / σ in reciprocal space</option>
+<option value="fofo">Unweighted difference maps</option>
+<option value="dF">Amplitude differences (ΔF)</option>
+<option value="dI">Intensity differences (ΔI)</option>
+<option value="invsigma">1/σ-weighted difference maps</option>
+</select></label>
+<label>Metric<select id="metric">
+<option value="decay_error_pct">Sorted decay lifetimes</option>
+<option value="step_error_pct">Matched reaction steps</option>
+<option value="population_error_pct">Population error</option>
+<option value="weighting_q_error_pct">Paired q-map control</option>
+</select></label>
+<label>Occupancy<select id="occupancy"></select></label>
+</div>
+<div class="outcome"><h2 id="heading"></h2><label><input id="points" type="checkbox">Show all seeds</label></div>
+<div class="key"><span><b style="color:#646d79">■</b>Original</span><span><b style="color:#00746a">●</b>Uniform B</span><span><b style="color:#b84a20">◆</b>Proportional B</span></div>
+<svg id="chart" viewBox="0 0 850 310" role="img" aria-label="Median errors and interquartile ranges by resolution"></svg>
+<p class="legend">The lines connect medians. Vertical bars show the middle 50% of the ten fits. The error axis is logarithmic.</p>
+<div class="wrap"><table id="results"></table></div>
+<p class="legend" id="note"></p>
+<details><summary>How to interpret these comparisons</summary>
+<p>The series use six states, 28 logarithmically spaced delays and three experimental error donors per resolution. Each random seed uses the same donor and random draws across the three B treatments at a given limit. Donors and reflection sets differ between resolutions.</p>
+<p>The uniform model uses one fitted atomic B per resolution. The proportional model scales the original atomic values by one fitted multiplier. The archived simulation shifted the combined atomic and solvent scattering and could imply negative effective B values.</p>
+<p>The sorted lifetime error compares the five decay times in increasing order. The matched error uses the five reaction steps after state assignment. Both use the pooled logarithmic error in the manuscript. Missing steps and lifetime errors above 1,000% are displayed at 1,000%. Population errors average the fraction misassigned across the 28 measured delays.</p>
+<p>The inverse-σ map test uses the same observed data as its q-weighted control. At 1.0 Å the original q control comes from a separate archived weighting experiment. Select “Paired q-map control” for that comparison. The other amplitude-weighted input, ΔF / σ, is analysed in reciprocal space.</p>
+</details>
+</main>
+<script>
+const rows=__DATA__;
+const $=id=>document.getElementById(id);
+const models=['original','uniform','proportional'], colours=['#646d79','#00746a','#b84a20'];
+const method=$('method'), metric=$('metric'), occupancy=$('occupancy'), points=$('points');
+const labels={decay_error_pct:'Pooled decay lifetime error',step_error_pct:'Pooled step lifetime error',population_error_pct:'Fraction assigned to the wrong state',weighting_q_error_pct:'Matched step error with q weighting'};
+function options() {
+ const previous=+occupancy.value||30;
+ const candidates=rows.filter(r=>r.input===method.value);
+ const available=[...new Set(candidates.map(r=>r.occupancy_pct))].sort((a,b)=>b-a);
+ occupancy.innerHTML=available.map(n=>'<option value="'+n+'">'+n+'%</option>').join('');
+ occupancy.value=available.includes(previous)?previous:30;
+ metrics();
+}
+function metrics() {
+ const valid=new Set(rows.filter(r=>r.input===method.value&&r.occupancy_pct===+occupancy.value).map(r=>r.metric));
+ for(const option of metric.options)option.disabled=!valid.has(option.value);
+ if(!valid.has(metric.value))metric.value=metric.options[0].disabled?'step_error_pct':'decay_error_pct';
+ draw();
+}
+function draw() {
+ const selected=rows.filter(r=>r.input===method.value&&r.occupancy_pct===+occupancy.value&&r.metric===metric.value);
+ const limits=[...new Set(selected.map(r=>r.resolution))].sort((a,b)=>a-b);
+ const values=selected.flatMap(r=>points.checked?r.values:[r.q1,r.q3]);
+ const threshold=metric.value!=='population_error_pct';
+ const min=Math.log10(Math.min(...values)*0.75);
+ const max=Math.log10(Math.max(...values,threshold?10:0)*1.36);
+ const X=i=>130+i*655/(limits.length-1), Y=v=>249-224*(Math.log10(v)-min)/(max-min);
+ const fmt=v=>v.toFixed(v>=100?1:2)+'%';
+ const line=(x,y,u,v,style)=>'<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" '+style+'/>';
+ const label=(x,y,v,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+v+'</text>';
+ let svg='';
+ for(let decade=Math.floor(min);decade<=Math.floor(max);decade++){
+   for(const factor of [1,2,5]){
+    const value=10**decade*factor, y=Y(value);
+    if(y<23||y>251)continue;
+    const emphasise=threshold&&Math.abs(value-10)<1e-6;
+    svg+=line(80,y,830,y,emphasise?'stroke="#345566" stroke-dasharray="4 5"':'stroke="#dbe4e6"');
+    svg+=label(69,y+5,Number(value.toPrecision(4))+'%','end');
+   }
+ }
+ limits.forEach((d,i)=>svg+=label(X(i),273,d.toFixed(1)));
+ svg+=label(455,303,'Resolution limit (Å)');
+ let table='<thead><tr><th>Limit</th><th>Original</th><th>Uniform B</th><th>Proportional B</th></tr></thead><tbody>';
+ models.forEach((model,index)=>{
+   const subset=limits.map(d=>selected.find(r=>r.model===model&&r.resolution===d));
+   const color=colours[index], style='stroke="'+color+'" stroke-width="1.8"';
+   const x=i=>X(i)+(index-1)*15;
+   const path=subset.map((r,i)=>x(i)+','+Y(r.median)).join(' ');
+   svg+='<polyline points="'+path+'" fill="none" stroke="'+color+'" stroke-width="2.4" '+(index===0?'stroke-dasharray="7 4"':'')+'/>';
+   subset.forEach((r,i)=>{
+     const a=x(i),b=Y(r.median);
+     if(points.checked)r.values.forEach((v,j)=>{
+        svg+='<circle cx="'+(a+(j-4.5)*1.3)+'" cy="'+Y(v)+'" r="2.9" opacity=".53" fill="'+color+'"><title>Seed '+j+' · '+model+' · '+fmt(v)+'</title></circle>';
+     });
+     svg+=line(a,Y(r.q1),a,Y(r.q3),style);
+     for(const v of [r.q1,r.q3])svg+=line(a-4,Y(v),a+4,Y(v),style);
+     svg+='<g transform="translate('+a+' '+b+')" fill="'+color+'" stroke="white" stroke-width="1.1"><title>'+model+' · '+fmt(r.median)+'</title>';
+     svg+=['<rect x="-5" y="-5" width="10" height="10"/>','<circle r="5.6"/>','<path d="M0 -7L7 0L0 7L-7 0Z"/>'][index]+'</g>';
+   });
+ });
+ for(const d of limits){
+   table+='<tr><td>'+d.toFixed(1)+' Å</td>';
+   for(const m of models){
+     const r=selected.find(s=>s.model===m&&s.resolution===d);
+     table+='<td><b>'+fmt(r.median)+'</b> <small>('+fmt(r.q1)+'–'+fmt(r.q3)+')</small></td>';
+   }
+   table+='</tr>';
+ }
+ $('results').innerHTML=table+'</tbody>';
+ $('heading').textContent=labels[metric.value];
+ $('chart').innerHTML=svg;
+ $('note').textContent='Values are medians (interquartile ranges). '+(threshold?'The dashed horizontal line marks 10% lifetime error. ':'')+(method.value==='invsigma'?'This control was measured at 1.0 and 1.5 Å.':'');
+}
+method.onchange=options; occupancy.onchange=metrics; metric.onchange=draw; points.onchange=draw; options();
+</script>
+</html>

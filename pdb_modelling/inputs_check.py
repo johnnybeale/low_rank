@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which input works best with realistic (donor) errors?
 
-TtCarH, 30 % activation, 28 delays, PDB-median crystal at d with the measured errors
+TtCarH, 30 % activation, 28 delays, Wilson model at d with the measured errors
 of a real PDB dataset at d (sweep.simulate_data, noise="donor"; replicate k uses donor
 k % 3). The same noisy data are analysed as
   FoFo maps          (|F_t| - |F_dark|) with dark phases, 6 A cofactor mask (as the grids)
@@ -18,11 +18,13 @@ spread (unreliable with 6 states) and changes neither the lifetimes (global fit)
 point estimate here (checked at 3.0 A: identical; 0 s instead of ~1 h per run).
 
 Run:  python inputs_check.py [--res 1.0 1.5 2.0 2.5 3.0] [--seeds 0 1 2] [--jobs 3]
-      -> inputs_check/<d>_<seed>.json (resumable), inputs_check/summary.csv
+      -> inputs_check/<model>/<d>_<seed>.json (resumable), inputs_check/<model>/summary.csv
       python inputs_check.py --job N      one task of the full design (SLURM array element;
                                            see ../ra_inputs_check/); --list prints the design
-Output directory: $INPUTS_OUT (default inputs_check/).
+Output directory: $INPUTS_OUT/$CARH_B_MODEL (default inputs_check/uniform).
 """
+from __future__ import annotations
+
 import argparse
 import csv
 import glob
@@ -30,6 +32,7 @@ import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from typing import Final
 
 os.environ.setdefault("F_ACT", "0.3")
 os.environ.setdefault("DARK_START", "1")
@@ -39,9 +42,12 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import numpy as np  # noqa: E402
+from pdb_modelling.wilson import BModel  # noqa: E402
+from pdb_modelling.wilson.settings import BANDS  # noqa: E402
 
-OUT = os.environ.get("INPUTS_OUT", os.path.join(HERE, "inputs_check"))
-RES = [1.0, 1.5, 2.0, 2.5, 3.0]
+B_MODEL: Final = BModel(os.environ.get("CARH_B_MODEL", BModel.UNIFORM))
+OUT = os.path.join(os.environ.get("INPUTS_OUT", os.path.join(HERE, "inputs_check")), B_MODEL.value)
+RES = list(BANDS)
 N_REP = 10
 # full design: per resolution the error-free reference (seed -1) and N_REP noisy replicates
 # (seed k: donor k % 3, independent noise); expensive (high-resolution) tasks first
@@ -53,10 +59,14 @@ INPUTS = ["FoFo maps", "amplitudes dF", "intensities dI", "dI / sigma", "FoFo ma
 def task(d, seed, only=None):
     import sweep
     noisy = seed >= 0
-    D = sweep.simulate_data(dict(n_delays=28, f=0.3, dmin=d, noise="donor" if noisy else False), max(seed, 0))
+    D = sweep.simulate_data(
+        dict(n_delays=28, f=0.3, dmin=d, noise="donor" if noisy else False, b_model=B_MODEL.value),
+        max(seed, 0),
+    )
     path = os.path.join(OUT, f"{d:.1f}_{seed}.json")
     res = json.load(open(path)) if os.path.exists(path) else \
-        dict(d=d, seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=int(len(D["hkl"])), inputs={})
+        dict(d=d, seed=seed, donor=D["extra"].get("donor", "none"), n_reflections=len(D["hkl"]),
+             b_model=D["extra"]["b_model"], b_parameter=D["extra"]["b_parameter"], inputs={})
     analyse_inputs(D, d, max(seed, 0), res, lambda lab: (only is None or lab in only) and lab not in res["inputs"])
     os.makedirs(OUT, exist_ok=True)
     json.dump(res, open(path, "w"), indent=1)
@@ -147,7 +157,8 @@ def summarise():
     for p in sorted(glob.glob(os.path.join(OUT, "*.json"))):
         r = json.load(open(p))
         for lab, v in r["inputs"].items():
-            row = dict(d=r["d"], seed=r["seed"], donor=r["donor"], input=lab, status=v["status"])
+            row = dict(d=r["d"], seed=r["seed"], donor=r["donor"], input=lab, status=v["status"],
+                       b_model=r["b_model"], b_parameter=r["b_parameter"])
             if v["status"] == "ok":
                 row.update(worst_lifetime_err_pct=round(v["worst"], 2), pop_err=round(v["pop_err"], 3),
                            diff_cc_min=round(min(v["diff_cc"]), 3), rank_gd=v["rank_gd"], lof=round(v["lof"], 3),
@@ -172,7 +183,7 @@ def summarise():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--res", type=float, nargs="*", default=[1.0, 1.5, 2.0, 2.5, 3.0])
+    ap.add_argument("--res", type=float, nargs="*", default=RES)
     ap.add_argument("--seeds", type=int, nargs="*", default=[-1, 0, 1, 2], help="-1 = error-free reference")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--summary", action="store_true")
