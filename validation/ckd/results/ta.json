@@ -46,43 +46,34 @@
     ]
   },
   "consolidated": {
-    "signal_budget": 0.5,
+    "signal_budget": 0.05,
     "lifetimes_ps": [
       0.49448850570078706,
       40.51754924472521
     ],
     "relative_residual": 0.02366744147055289,
-    "feasible_chains": 1,
+    "feasible_chains": 0,
     "solution_counts": {
-      "sparse": 56,
-      "edge": 37,
-      "candidate": 1
+      "least-infeasible": 1
     },
-    "selected": "sparse",
-    "fallback": false,
-    "preferred_edges": 2,
-    "preferred_rates_per_ps": {
-      "AB": 2.0222916983334223,
-      "BA": -4.0554978511517595e-16,
-      "BC": 0.024680663530758484
-    },
-    "sampled_reverse_range_per_ps": [
-      0.0,
-      1.0186146444188855
-    ],
-    "mean_relative_spectral_error": 0.30344587477107376,
-    "spread": 0.3056279737006888,
-    "band_coverage": 1.0,
-    "largest_accepted_signal_loss": 0.49999999997482364,
+    "selected": "least-infeasible",
+    "fallback": true,
+    "preferred_edges": null,
+    "preferred_rates_per_ps": null,
+    "sampled_reverse_range_per_ps": null,
+    "mean_relative_spectral_error": null,
+    "spread": null,
+    "band_coverage": null,
+    "largest_accepted_signal_loss": null,
     "checked_schemes": [
       {
         "reverse_per_ps": 0.0,
-        "feasible": true,
+        "feasible": false,
         "signal_loss": 0.1997292013718926
       },
       {
         "reverse_per_ps": 1.0,
-        "feasible": true,
+        "feasible": false,
         "signal_loss": 0.1997292013719567
       }
     ]

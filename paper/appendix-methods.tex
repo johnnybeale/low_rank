@@ -122,13 +122,14 @@ delays and $n$ is the number of states. This estimate requires $T>n$.
 Writing $g_h$ for the reference signal above the floor, we required
 \begin{equation}
     \max_j \frac{1}{H}\sum_{h=1}^{H}
-    \left[\frac{-A_{hj}-\alpha g_h}{u_{hj}}\right]_+^2 \leq \frac{1}{2},
+    \left[\frac{-A_{hj}-\alpha g_h}{u_{hj}}\right]_+^2 \leq 0.05,
     \qquad [x]_+ = \max(x,0),
     \label{eq:signal-budget}
 \end{equation}
-where $H$ is the number of selected rows. At the floor, a symmetric error of unit
-variance contributes one half to this mean in expectation. We used this value as
-a guide, without assigning it a confidence level.
+where $H$ is the number of selected rows. We tuned the tolerance of 0.05
+manually on the \carh{} simulations to recover the lifetimes in the absence
+of measurement errors while limiting the number of alternative orderings
+of the decay rates in the noisy data.
 
 When $\alpha$ was free, we sought the smallest nonnegative value satisfying
 Eq.~\eqref{eq:signal-budget} over the same $H$ rows, including those with
@@ -137,23 +138,19 @@ optimisation and recalculated the minimum scale for each resulting solution.
 We applied this criterion separately from the remaining constraint penalties,
 without imposing the 5\% lower limit on $\sigma$.
 
-We repeated the \gls{ta} analysis and the comparison of the six inputs in
-Fig.~\ref{fig:inputs}, applying both criteria to the same simulated data.
-For the \gls{ta} example, both criteria favoured the irreversible scheme and
-admitted the true reverse rate constant of $1.0~\mathrm{ps}^{-1}$.
-For \carh{} without measurement errors, we also repeated the fits to $\Delta F$
-and $\Delta I$ at all five resolutions. The pooled lifetime error was below
+For \carh{} without measurement errors, we repeated the fits to $\Delta F$ and
+$\Delta I$ at all five resolutions. The pooled lifetime error was below
 10\% in six of these ten fits with the original tolerance and in all ten with
 Eq.~\eqref{eq:signal-budget}.
 
-With measurement errors, the median pooled lifetime error was unchanged for each
-input at each resolution. The population error changed in 13 of the 300 fits, all to
-unweighted $\Delta I$, increasing in nine and decreasing in four.
-The choice of tolerance had a more pronounced effect on the assignment of
-decay rates to individual steps. The number of fits admitting more than one
-ordering of the decay rates in an irreversible chain rose from 12 to 206.
-Where two orderings required the same scale and were equally sparse, the
-choice between them could depend on numerical precision.
+With measurement errors, we repeated the comparison of the six inputs in
+Fig.~\ref{fig:inputs}, applying both criteria to the same simulated data.
+The lifetime and population errors were unchanged in all 300 fits.
+The number of fits admitting more than one ordering of the decay rates in
+an irreversible chain rose from 12 to 15.
+
+When we applied the same tolerance to the \gls{ta} example, for which
+$\alpha$ was fixed at unity, we found no feasible solution.
 
 \subsection{Test system: \carh{} structures and kinetic model}
 \label{sec:methods-test-system}

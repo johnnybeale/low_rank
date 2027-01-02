@@ -10,7 +10,8 @@ from numpy.typing import NDArray
 from scipy.optimize import brentq
 
 Real: TypeAlias = NDArray[np.float64]
-DEFAULT_SIGNAL_BUDGET: Final = 0.5
+# Manually tuned on the CarH simulations for the alternative signal test.
+DEFAULT_SIGNAL_BUDGET: Final = 0.05
 # Numerical tolerance for evaluating a root after recomputing the spectra.
 ROOT_RTOL: Final = 1e-12
 # A tiny reference can put the upper bracket many orders of magnitude

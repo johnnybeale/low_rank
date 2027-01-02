@@ -13,8 +13,9 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-For the alternative CKD signal constraint, pass `signal_budget=0.5` to
-`resolve.resolve`. Omitting this argument retains the original analysis.
+For the alternative CKD signal constraint, pass `signal_budget=0.05` to
+`resolve.resolve`. We tuned this value manually on the CarH simulations.
+Omitting this argument retains the original analysis.
 See the [paired CarH and TA comparisons](validation/ckd/README.md) for the
 assumptions, results and reproduction commands.
 

@@ -9,6 +9,7 @@ import datasets
 import lowrank
 import resolve
 from ckd_signal import DEFAULT_SIGNAL_BUDGET, SignalConstraint, SignalConstraintError
+from validation.ckd import ta
 
 
 def test_signal_constraint_smoke() -> None:
@@ -65,8 +66,8 @@ def test_saturated_fit_needs_supplied_uncertainty() -> None:
     np.testing.assert_allclose(supplied.row_scale, 0.1)
 
 
-@pytest.mark.parametrize("fixed", [None, 1.0])
-def test_continuous_solutions_obey_signal_budget(fixed: float | None) -> None:
+@pytest.mark.parametrize("fixed,budget", [(None, DEFAULT_SIGNAL_BUDGET), (None, 0.5), (1.0, 0.5)])
+def test_continuous_solutions_obey_signal_budget(fixed: float | None, budget: float) -> None:
     # Float32 density grids used to round the alpha * reference product
     # differently when profiling and scoring the very same candidate.
     data, truth = datasets.d1_linear3(ground=(500, 40, 1.0))
@@ -80,7 +81,7 @@ def test_continuous_solutions_obey_signal_budget(fixed: float | None) -> None:
         n_random=2,
         seed=0,
         alpha_fixed=fixed,
-        signal_budget=DEFAULT_SIGNAL_BUDGET,
+        signal_budget=budget,
         max_rows=200,
     )
     space = fit["space"]
@@ -95,7 +96,7 @@ def test_continuous_solutions_obey_signal_budget(fixed: float | None) -> None:
             np.linalg.pinv(solution["P"]), axis=0
         )
         loss = np.mean((np.minimum(amplitudes, 0) / widths) ** 2, axis=0)
-        assert loss.max() <= DEFAULT_SIGNAL_BUDGET + 1e-10
+        assert loss.max() <= budget + 1e-10
     if fixed is None:
         theta = space.theta_of(fit["solutions"][0]["M"])
         minimum = space.min_alpha(theta)
@@ -103,6 +104,19 @@ def test_continuous_solutions_obey_signal_budget(fixed: float | None) -> None:
         # The old total-penalty threshold must not relax the new signal bound.
         assert space.infeasibility(theta, minimum) < resolve.FEAS_TOL
         assert space.infeasibility(theta, minimum * 0.99999) >= resolve.FEAS_TOL
+
+
+def test_carh_tolerance_excludes_fixed_scale_ta(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A least-infeasible fallback must not be reported as a preferred kinetic scheme.
+    monkeypatch.setattr(ta, "RANDOM_STARTS", 0)
+    result = ta._compare()
+    assert not result["legacy"]["fallback"]
+    alternative = result["consolidated"]
+    np.testing.assert_allclose(alternative["signal_budget"], 0.05)
+    assert alternative["fallback"]
+    assert alternative["preferred_rates_per_ps"] is None
+    assert alternative["sampled_reverse_range_per_ps"] is None
+    assert all(not scheme["feasible"] for scheme in alternative["checked_schemes"])
 
 
 @pytest.mark.parametrize("weak", [1e-40, 1e-320])

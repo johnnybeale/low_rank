@@ -331,7 +331,7 @@ def resolve(X, t, n=None, p0=None, g=None, sigma=None, n_random=60, seed=0,
     constraint becomes A + alpha g >= alpha g_floor.
 
     signal_budget: maximum mean squared standardised deficit per state. Use
-    0.5 for the consolidated criterion. None reproduces the original paper fits.
+    0.05 for the alternative criterion tuned on CarH. None reproduces the original paper fits.
     The row scale is the larger of the global sigma and the local residual
     standard deviation. A saturated fit requires an external positive sigma.
 

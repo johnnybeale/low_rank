@@ -93,14 +93,18 @@ def _analyse(data: Real, truth: Fit, ground: Real, *, budget: float | None) -> F
         "solution_counts": dict(Counter(s["kind"] for s in solutions)),
         "selected": selected,
         "fallback": fallback,
-        "preferred_edges": int(fit["n_edges"]),
-        "preferred_rates_per_ps": {
+        "preferred_edges": None if fallback else int(fit["n_edges"]),
+        "preferred_rates_per_ps": None
+        if fallback
+        else {
             name: float(fit["K"][j, i])
             for name, i, j in (("AB", first, middle), ("BA", middle, first), ("BC", middle, last))
         },
         "sampled_reverse_range_per_ps": None if fallback else reverse_range,
-        "mean_relative_spectral_error": float(lowrank.score(truth, fit["A"], fit["P"])["err_A"]),
-        "spread": float(fit["spread"]),
+        "mean_relative_spectral_error": (
+            None if fallback else float(lowrank.score(truth, fit["A"], fit["P"])["err_A"])
+        ),
+        "spread": None if fallback else float(fit["spread"]),
         "band_coverage": None if fallback else float(resolve.coverage(fit, truth)),
         "largest_accepted_signal_loss": maximum_loss,
         "checked_schemes": [
